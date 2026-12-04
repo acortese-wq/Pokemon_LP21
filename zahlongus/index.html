@@ -191,7 +191,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pad2=n=>String(n).padStart(2,'0');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP_VERSION='2026-12-04r1';
+const APP_VERSION='2026-12-04r2';
 const KEY='zahlongus_v1';
 let S=null;
 
@@ -698,8 +698,12 @@ const grid=new Int8Array(MW*MH);// 0 Wand/Weltraum, >0 Raum-Index+1, 99 Gang
 ROOMS.forEach((r,i)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)grid[y*MW+x]=i+1});
 CORR.forEach(([x0,y0,w,h])=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(!grid[y*MW+x])grid[y*MW+x]=99});
 const gAt=(x,y)=>x<0||y<0||x>=MW||y>=MH?0:grid[(y|0)*MW+(x|0)];
-const walk=(x,y)=>gAt(Math.floor(x),Math.floor(y))>0;
+const isClosed=i=>!!(G&&G.closed&&G.closed.size&&G.closed.has(i));
+const walk=(x,y)=>{const fx=Math.floor(x),fy=Math.floor(y);return gAt(fx,fy)>0&&!isClosed(fy*MW+fx)};
 const roomOf=(x,y)=>{const g=gAt(Math.floor(x),Math.floor(y));return g>0&&g<99?ROOMS[g-1].id:'gang'};
+/* Türen: die Gangfelder, die direkt an einen Raum grenzen. ix/iy = Feld im Raum dahinter. */
+const DOORS={};ROOMS.forEach(r=>{const cells=[];for(let y=r.y-1;y<=r.y+r.h;y++)for(let x=r.x-1;x<=r.x+r.w;x++){const inX=x>=r.x&&x<r.x+r.w,inY=y>=r.y&&y<r.y+r.h;
+  if((inX&&inY)||(!inX&&!inY))continue;if(gAt(x,y)===99)cells.push({i:y*MW+x,x,y,ix:clamp(x,r.x,r.x+r.w-1),iy:clamp(y,r.y,r.y+r.h-1)})}DOORS[r.id]=cells});
 const rName=id=>id==='gang'?'Gang':(ROOMS.find(r=>r.id===id)||{n:id}).n;
 const ST=[
   {id:'motor',x:6,y:17,n:'Motor reparieren',ic:'🔧',topic:'add'},{id:'treibstoff',x:12,y:22,n:'Treibstoff tanken',ic:'⛽',topic:'sub'},
@@ -739,7 +743,7 @@ const ROLES={
 const CREW_ROLES=['detektiv','waechter','sanitaeter','techniker'],IMP_ROLES=['tarnkappe','saboteur','frostmeister'];
 const stById=id=>ST.find(s=>s.id===id);
 function bfs(sx,sy,tx,ty){sx|=0;sy|=0;tx|=0;ty|=0;const prev=new Int32Array(MW*MH).fill(-1),q=[sy*MW+sx];prev[sy*MW+sx]=sy*MW+sx;let h=0;
-  while(h<q.length){const c=q[h++];if(c===ty*MW+tx)break;const x=c%MW,y=(c/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[n]>=0||!grid[n])continue;prev[n]=c;q.push(n)}}
+  while(h<q.length){const c=q[h++];if(c===ty*MW+tx)break;const x=c%MW,y=(c/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[n]>=0||!grid[n]||isClosed(n))continue;prev[n]=c;q.push(n)}}
   if(prev[ty*MW+tx]<0)return [];const path=[];let c=ty*MW+tx;while(c!==sy*MW+sx){path.push({x:c%MW+.5,y:((c/MW)|0)+.5});c=prev[c]}return path.reverse()}
 
 /* ---------- Figuren ---------- */
@@ -801,11 +805,11 @@ function newRound(){const N=S.settings.nChars,NI=nImps(),roleSet=S.settings.role
     Object.assign(c,{role:null,scans:[],scanCool:20,shield:false,shieldUsed:false,thawUsed:false,invis:0,invCool:15,inVent:null})});
   if(S.settings.roles){const crew=shuffle(chars.filter(c=>!c.imp)),k=Math.min(4,Math.max(1,crew.length-2)),cr=shuffle(CREW_ROLES.slice()),ir=shuffle(IMP_ROLES.slice());
     crew.slice(0,k).forEach((c,i)=>c.role=cr[i]);chars.filter(c=>c.imp).forEach((c,i)=>c.role=ir[i%ir.length])}
-  G={t:0,chars,imps,player:chars[0],bodies:[],hist:[],lights:false,lightsT:0,sabCool:40,meeting:false,over:false,earned:0,totalTasks:chars.filter(c=>!c.imp).length*TASKS_PER,doneTasks:0,lastHist:0,lastEvent:null,ventSeen:[],attackSeen:[],reactor:null};
+  G={t:0,chars,imps,player:chars[0],bodies:[],hist:[],lights:false,lightsT:0,sabCool:40,meeting:false,over:false,earned:0,totalTasks:chars.filter(c=>!c.imp).length*TASKS_PER,doneTasks:0,lastHist:0,lastEvent:null,ventSeen:[],attackSeen:[],reactor:null,closed:new Set(),doorRooms:{},doorCool:30};
   closeScreen();closeModal();sfx('alarm');
   const partner=imp&&NI>1?chars.find(c=>c.imp&&!c.player):null,vt=NI>1?'2 Verräter':'ein Verräter';
   openScreen(`<div class="wrap reveal"><p class="fine">Deine Rolle in dieser Runde · ${N} Figuren · ${NI} Verräter</p><h1 style="color:${imp?'var(--red)':'var(--cyan)'}">${imp?'VERRÄTER':'CREW'}</h1><div class="preview">${avatarHTML(S.color,S.hat)}</div>
-  <div class="panel" style="text-align:left">${imp?`<b>Du bist ${partner?'ein':'der'} Verräter!</b> ${partner?`Dein Partner ist <b style="color:${txtCol(partner.ci)}">${esc(partner.name)}</b> (roter Name). Ihr friert euch nicht gegenseitig ein. `:''}Friere die Crew mit der Frostkanone ❄️ ein, ohne dass dich jemand sieht. Jeder Schuss braucht eine richtige Rechnung. Du kannst auch das Licht ausschalten. Gewinne, bevor die Crew alle Aufgaben erledigt!`:`<b>Du bist in der Crew!</b> Löse deine ${TASKS_PER} Aufgaben an den gelben Stationen (je 3 Rechnungen). Unter euch ${NI>1?'sind':'ist'} ${vt}, ${NI>1?'die':'der'} Leute einfrier${NI>1?'en':'t'}. Findest du jemanden, melde es und stimmt ab!`}${imp?' Du kannst durch die Lüftungsschächte 🕳️ schlüpfen.':''}</div>
+  <div class="panel" style="text-align:left">${imp?`<b>Du bist ${partner?'ein':'der'} Verräter!</b> ${partner?`Dein Partner ist <b style="color:${txtCol(partner.ci)}">${esc(partner.name)}</b> (roter Name). Ihr friert euch nicht gegenseitig ein. `:''}Friere die Crew mit der Frostkanone ❄️ ein, ohne dass dich jemand sieht. Jeder Schuss braucht eine richtige Rechnung. Du kannst auch das Licht ausschalten. Gewinne, bevor die Crew alle Aufgaben erledigt!`:`<b>Du bist in der Crew!</b> Löse deine ${TASKS_PER} Aufgaben an den gelben Stationen (je 3 Rechnungen). Unter euch ${NI>1?'sind':'ist'} ${vt}, ${NI>1?'die':'der'} Leute einfrier${NI>1?'en':'t'}. Findest du jemanden, melde es und stimmt ab!`}${imp?' Du kannst durch die Lüftungsschächte 🕳️ schlüpfen und Türen 🚪 schliessen.':''}</div>
   ${chars[0].role?`<div class="rolecard"><span>${ROLES[chars[0].role].ic}</span><div><b>Deine Spezialrolle: ${ROLES[chars[0].role].n}</b><br>${ROLES[chars[0].role].d}</div></div>`:S.settings.roles?'<p class="fine">Diesmal hast du keine Spezialrolle. Andere in der Crew vielleicht schon …</p>':''}
   <button class="btn go" data-act="startRound">Los geht's!</button></div>`)}
 ACT.startRound=()=>{closeScreen();G.target=G.player.imp?null:nearestTask();toast(G.player.imp?'❄️ Friere heimlich die Crew ein!':'📋 Löse deine Aufgaben! Der gelbe Pfeil zeigt dir den Weg.')};
@@ -816,32 +820,34 @@ function update(dt){if(!G||G.over)return;G.t+=dt;const p=G.player;
   const sp=(p.ghost?4.6:4)*dt;if(!p.inVent)moveC(p,vx*sp,vy*sp,p.ghost);if(Math.abs(vx)>.1)p.face=Math.sign(vx);p.step=l>.1?p.step+dt*12:0;
   for(const c of G.chars)if(!c.player)botUpdate(c,dt);
   if(G.lights){G.lightsT+=dt;if(G.lightsT>32&&!p.imp){G.lights=false;toast('💡 Die Crew hat das Licht repariert.')}else if(G.lightsT>32){G.lights=false}}
-  G.sabCool=Math.max(0,G.sabCool-dt);for(const c of G.chars){c.cool=Math.max(0,c.cool-dt);c.invis=Math.max(0,c.invis-dt);c.invCool=Math.max(0,c.invCool-dt);if(c.player)c.scanCool=Math.max(0,c.scanCool-dt)}
+  G.sabCool=Math.max(0,G.sabCool-dt);G.doorCool=Math.max(0,G.doorCool-dt);for(const id in G.doorRooms){G.doorRooms[id]-=dt;if(G.doorRooms[id]<=0)openDoors(id,true)}for(const c of G.chars){c.cool=Math.max(0,c.cool-dt);c.invis=Math.max(0,c.invis-dt);c.invCool=Math.max(0,c.invCool-dt);if(c.player)c.scanCool=Math.max(0,c.scanCool-dt)}
   if(G.reactor){G.reactor.t-=dt;if(G.reactor.t<=0){G.reactor=null;endRound('imp','Der Reaktor ist überhitzt! Die Crew hat ihn nicht rechtzeitig gekühlt.');return}}
   if(G.t-G.lastHist>=1){G.lastHist=G.t;const snap={t:G.t,r:{}};for(const c of G.chars)if(c.alive)snap.r[c.id]=c.inVent?'gang':roomOf(c.x,c.y);G.hist.push(snap);if(G.hist.length>90)G.hist.shift()}
   checkEnd()}
 function moveC(c,dx,dy,ghost){const r=.28;const ok=(x,y)=>ghost?x>1&&y>1&&x<MW-1&&y<MH-1:walk(x-r,y-r)&&walk(x+r,y-r)&&walk(x-r,y+r)&&walk(x+r,y+r);if(ok(c.x+dx,c.y))c.x+=dx;if(ok(c.x,c.y+dy))c.y+=dy}
-function goTo(c,x,y){c.path=bfs(c.x,c.y,x,y);c.state='walk'}
-function followPath(c,dt,speed){const n=c.path[0];if(!n){c.state='idle';return}const dx=n.x-c.x,dy=n.y-c.y,d=Math.hypot(dx,dy);if(d<.12){c.path.shift();return}const s=Math.min(d,speed*dt);c.x+=dx/d*s;c.y+=dy/d*s;if(Math.abs(dx)>.05)c.face=Math.sign(dx);c.step+=dt*11}
+function goTo(c,x,y){c.path=bfs(c.x,c.y,x,y);c.state='walk';if(!c.path.length&&Math.hypot(c.x-x,c.y-y)>1.5)c.blocked=true}
+function followPath(c,dt,speed){const n=c.path[0];if(!n){c.state='idle';return}if(isClosed(Math.floor(n.y)*MW+Math.floor(n.x))){c.path=[];c.state='idle';c.blocked=true;return}const dx=n.x-c.x,dy=n.y-c.y,d=Math.hypot(dx,dy);if(d<.12){c.path.shift();return}const s=Math.min(d,speed*dt);c.x+=dx/d*s;c.y+=dy/d*s;if(Math.abs(dx)>.05)c.face=Math.sign(dx);c.step+=dt*11}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const roomAt=(id,t)=>{let best=null;for(const h of G.hist){if(h.t<=t+.01)best=h;else break}return best?best.r[id]:null};
 function botUpdate(c,dt){if(!c.alive&&!c.ghost)return;const speed=c.ghost?2.6:3.1;
   if(c.imp&&c.alive){impostorBot(c,dt,speed);return}
   if(c.alive&&!G.meeting){
     if(c.thawing){if(!G.bodies.includes(c.thawing)||c.thawing.reported)c.thawing=null;else{c.thawT-=dt;if(c.thawT<=0){thaw(c.thawing,c);c.thawing=null}return}}
-    if(c.fix&&G.reactor){if(c.state==='walk')followPath(c,dt,speed+.4);else{c.fixT-=dt;if(c.fixT<=0)endReactor(c)}return}
+    if(c.fix&&G.reactor){const r=RST();if(c.state==='walk')followPath(c,dt,speed+.4);else if(Math.hypot(c.x-r.x-.5,c.y-r.y-1.5)>1.6)goTo(c,r.x+.5,r.y+1.5);else{c.fixT-=dt;if(c.fixT<=0)endReactor(c)}return}
     if(c.role==='detektiv'){c.scanCool-=dt;if(c.scanCool<=0){const o=G.chars.find(o=>o!==c&&o.alive&&!o.inVent&&!(o.invis>0)&&dist(o,c)<2.2&&!c.scans.some(x=>x.id===o.id));if(o){c.scans.push({id:o.id,imp:o.imp,said:false});c.scanCool=55}}}
     if(c.role==='waechter'&&!c.shieldUsed&&G.t>20){const o=G.chars.find(o=>o!==c&&o.alive&&!o.shield&&dist(o,c)<3);if(o){o.shield=true;c.shieldUsed=true}}
     for(const b of G.bodies){if(!b.reported&&!b.thawing&&dist(c,b)<4&&roomOf(c.x,c.y)===b.room){
       if(c.role==='sanitaeter'&&!c.thawUsed){b.thawing=1;c.thawing=b;c.thawT=4;c.path=[];c.state='idle';return}
       b.reported=true;setTimeout(()=>startMeeting(c,b),400);return}}}
-  if(c.state==='walk'){followPath(c,dt,speed);if(!c.path.length){c.state='work';c.workT=(G.player.imp?13:9)+Math.random()*4}}
+  if(c.state==='walk'){followPath(c,dt,speed);if(c.blocked){c.blocked=false;c.state='idle'}else if(!c.path.length){c.state='work';c.workT=(G.player.imp?13:9)+Math.random()*4}}
   else if(c.state==='work'){c.workT-=dt;if(c.workT<=0){const t=c.tasks.find(t=>t.id===c.target&&!t.done);if(t){t.done=true;G.doneTasks++}c.state='idle'}}
   else{const open=c.tasks.filter(t=>!t.done);let st;if(open.length){const t=P(open);st=stById(t.id);c.target=t.id}else{st=P(ST);c.target=null}goTo(c,st.x+.5+(Math.random()-.5),st.y+.5+(Math.random()-.5)*.5)}}
 function impostorBot(c,dt,speed){
   if(c.inVent){c.ventT-=dt;if(c.ventT<=0){const t=P(ventGroup(c.inVent))||c.inVent;c.x=t.x+.5;c.y=t.y+.5;c.inVent=null;c.path=[];c.state='idle';c.workT=R(1,3);ventWitness(c,t,false)}return}
   if(c.ventGoal&&c.state!=='walk'){const v=c.ventGoal;c.ventGoal=null;if(Math.hypot(v.x+.5-c.x,v.y+.5-c.y)<.9){c.inVent=v;c.ventT=2+Math.random()*2;ventWitness(c,v,true);return}}
   if(c.role==='saboteur'&&!G.reactor&&!G.lights&&G.sabCool<=0&&G.t>70&&Math.random()<dt/30)startReactor();
+  if(G.doorCool<=0&&G.t>35){const r=roomOf(c.x,c.y);if(c.hunt&&c.hunt.alive&&c.cool<=3&&r!=='gang'&&r===roomOf(c.hunt.x,c.hunt.y)&&Math.random()<dt*.8)closeDoors(r);
+    else if(Math.random()<dt/45){const t=P(G.chars.filter(o=>o.alive&&!o.imp));const tr=t&&roomOf(t.x,t.y);if(tr&&tr!=='gang')closeDoors(tr)}}
   if(!G.player.imp&&!G.lights&&!G.reactor&&G.sabCool<=0&&G.t>50&&Math.random()<dt/25){G.lights=true;G.lightsT=0;G.sabCool=70;sfx('alarm');toast('⚠️ Licht aus! Repariere den Stromkasten ⚡ im Reaktor.')}
   if(c.cool<=0&&G.t>25){const room=roomOf(c.x,c.y);const others=G.chars.filter(o=>o.alive&&o!==c&&!o.imp&&!o.inVent),fr=c.role==='frostmeister'?2.2:1.6;
     for(const v of others){if(dist(c,v)<fr&&roomOf(v.x,v.y)===room){const witnesses=c.invis>0?[]:others.filter(o=>o!==v&&dist(o,c)<(G.lights?3:VIEW+.5));if(!witnesses.length){freeze(c,v);return}}}}
@@ -901,6 +907,18 @@ ACT.shield=()=>{const p=G.player;if(!G||Q||p.role!=='waechter'||!p.alive||p.shie
 ACT.thaw=()=>{const p=G.player;if(!G||Q||p.role!=='sanitaeter'||!p.alive||p.thawUsed)return;const b=nearBody();if(!b)return;const c=G.chars[b.id];
   chainAsk(3,`🩹 ${c.name} auftauen`,()=>{if(!G.bodies.includes(b)||b.reported)return toast('Zu spät, jemand hat es schon gemeldet.');thaw(b,p)})};
 ACT.invis=()=>{const p=G.player;if(!G||Q||p.role!=='tarnkappe'||!p.alive||p.invCool>0||p.invis>0)return;chainAsk(1,'🫥 Tarnkappe aufsetzen',()=>{p.invis=8;p.invCool=40;sfx('frz');toast('🫥 Du bist 8 Sekunden lang unsichtbar!')})};
+/* ---------- Türen schliessen (Verräter) und öffnen (Crew) ---------- */
+function closeDoors(id){const cells=DOORS[id];if(!cells||!cells.length||G.doorRooms[id])return;G.doorRooms[id]=10;G.doorCool=30;
+  for(const d of cells){G.closed.add(d.i);for(const c of G.chars){if(c.ghost||c.inVent)continue;if(Math.abs(c.x-(d.x+.5))<.8&&Math.abs(c.y-(d.y+.5))<.8){c.x=d.ix+.5;c.y=d.iy+.5;c.path=[];c.blocked=true}}}
+  sfx('alarm');const p=G.player;if(p.imp)toast(`🚪 Die Türen im Raum «${rName(id)}» sind zu!`);else if(p.alive&&roomOf(p.x,p.y)===id)toast('🚪 Die Türen sind zu! Öffne sie mit einer Rechnung oder warte 10 Sekunden.')}
+function openDoors(id,auto){if(!G.doorRooms[id]&&!auto)return;delete G.doorRooms[id];for(const d of DOORS[id])G.closed.delete(d.i)}
+const nearClosedDoor=()=>{const p=G.player;for(const id in G.doorRooms)for(const d of DOORS[id])if(Math.hypot(d.x+.5-p.x,d.y+.5-p.y)<1.7)return id;return null};
+ACT.doors=()=>{const p=G.player;if(!G||Q||!p.imp||!p.alive||G.doorCool>0)return;const here=roomOf(p.x,p.y);
+  const rooms=ROOMS.filter(r=>DOORS[r.id].length&&!G.doorRooms[r.id]);
+  openModal(`<h2>🚪 Türen schliessen</h2><p class="fine">Welchen Raum sperrst du für 10 Sekunden ab? Wer drin ist, kommt nicht hinaus, wer draussen ist, nicht hinein. Kostet 1 Rechnung.</p>
+  <div class="row2">${rooms.sort((a,b)=>(b.id===here)-(a.id===here)).map(r=>`<button class="btn ${r.id===here?'red':''}" data-act="doorPick" data-arg="${r.id}">${r.id===here?'📍 ':''}${r.n}</button>`).join('')}</div><button class="btn" data-act="close">Abbrechen</button>`)};
+ACT.doorPick=id=>{closeModal();chainAsk(1,`🚪 Türen schliessen: ${rName(id)}`,()=>{if(G.doorCool<=0)closeDoors(id)})};
+ACT.doorOpen=()=>{const p=G.player;if(!G||Q||p.imp||!p.alive)return;const id=nearClosedDoor();if(!id)return;chainAsk(1,'🔓 Tür öffnen',()=>{if(G.doorRooms[id]){openDoors(id);sfx('task');toast('🔓 Die Türen sind wieder offen!')}})};
 ACT.reactor=()=>{const p=G.player;if(!G||Q||p.role!=='saboteur'||!p.alive||G.sabCool>0||G.reactor||G.lights)return;chainAsk(1,'☢️ Reaktor-Alarm auslösen',()=>{if(!G.reactor)startReactor()})};
 function camsTask(n){ask(nextQ('mix'),{title:'📹 Kameras einschalten',steps:[n,2],onOk:()=>{if(n+1>=2)showCams();else setTimeout(()=>camsTask(n+1),300)},onFail:()=>setTimeout(()=>camsTask(n),200)})}
 function showCams(){const since=G.t-30,seen={};for(const h of G.hist){if(h.t<since)continue;for(const id in h.r){const r=h.r[id];if(r==='gang')continue;(seen[r]=seen[r]||new Set()).add(+id)}}
@@ -930,7 +948,7 @@ ACT.whisperGo=k=>{if(!canWhisper())return closeModal();const h=k==='clear'?(clea
 ACT.use=doUse;ACT.report=doReport;ACT.freeze=doFreeze;ACT.sab=doSabotage;
 
 /* ---------- Besprechung ---------- */
-function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;G.reactor=null;for(const c of G.chars){c.inVent=null;c.invis=0;c.thawing=null;c.fix=false}for(const b of G.bodies)b.thawing=0;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
+function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;G.reactor=null;G.closed.clear();G.doorRooms={};for(const c of G.chars){c.inVent=null;c.invis=0;c.thawing=null;c.fix=false}for(const b of G.bodies)b.thawing=0;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
   const tm=G.t,lines=[],alive=G.chars.filter(c=>c.alive),nm=c=>c.player?`${c.name} (du)`:c.name;
   if(body){const v=G.chars[body.id];lines.push({c:caller,t:caller.player?`Ich habe ${v.name} im Raum «${rName(body.room)}» gefunden. Eingefroren!`:`Ich habe ${nm(v)} im Raum «${rName(body.room)}» gefunden. Eingefroren!`});
     if(body.witness!=null){const w=G.chars[body.witness];lines.push({c:w,t:`Ich habe es gesehen! ${nm(G.chars[body.by])} hat ${nm(v)} eingefroren!`,acc:body.by,strong:1})}}
@@ -1004,6 +1022,9 @@ function draw(){g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#070b18';g.fillRect
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const v=grid[y*MW+x];const s=w2s(x,y);
     if(v){g.fillStyle=v===99?'#262d48':ROOMS[v-1].c;g.fillRect(s.x,s.y,TS+.5,TS+.5);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(s.x,s.y,TS,1);g.fillRect(s.x,s.y,1,TS)}
     else{let edge=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(gAt(x+dx,y+dy)>0)edge=true;if(edge){g.fillStyle='#0f1428';g.fillRect(s.x,s.y,TS+.5,TS+.5);if(gAt(x,y+1)>0){g.fillStyle='#2b3560';g.fillRect(s.x,s.y+TS*.62,TS+.5,TS*.38);g.fillStyle='#3b4a86';g.fillRect(s.x,s.y+TS*.62,TS+.5,3)}}}}
+  for(const id in G.doorRooms)for(const d of DOORS[id]){const s=w2s(d.x,d.y);if(s.x<-TS||s.y<-TS||s.x>VW||s.y>VH)continue;
+    g.fillStyle='#8b2232';g.fillRect(s.x,s.y,TS+.5,TS+.5);g.strokeStyle='#ff8090';g.lineWidth=2;g.strokeRect(s.x+1,s.y+1,TS-2,TS-2);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=3;
+    for(let k=-1;k<3;k++){g.beginPath();g.moveTo(s.x+k*TS/2,s.y+TS);g.lineTo(s.x+(k+1)*TS/2,s.y);g.stroke()}}
   {const b=ROOMS[0],s=w2s(30.5,19.5);g.fillStyle='#4b5a8f';g.beginPath();g.arc(s.x,s.y,TS*1.4,0,7);g.fill();g.strokeStyle='#7d8cc4';g.lineWidth=3;g.stroke()}
   g.font=`700 ${Math.round(TS*.42)}px Chakra Petch, sans-serif`;g.textAlign='center';g.fillStyle='rgba(255,255,255,.28)';for(const r of ROOMS){const s=w2s(r.x+r.w/2,r.y+.9);g.fillText(r.n.toUpperCase(),s.x,s.y)}
   const tnow=performance.now()/1000;
@@ -1029,7 +1050,7 @@ function draw(){g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#070b18';g.fillRect
     g.fillStyle='#ffd447';g.strokeStyle='#3a2a00';g.lineWidth=2;g.beginPath();g.moveTo(TS*.34,0);g.lineTo(-TS*.18,-TS*.24);g.lineTo(-TS*.06,0);g.lineTo(-TS*.18,TS*.24);g.closePath();g.fill();g.stroke();g.restore()}}
   if(!p.ghost){const s=w2s(p.x,p.y),r=vis*TS;const gr=g.createRadialGradient(s.x,s.y,r*.65,s.x,s.y,r*1.05);gr.addColorStop(0,'rgba(3,5,12,0)');gr.addColorStop(1,'rgba(3,5,12,.94)');g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
   if(joy&&joy.active){g.globalAlpha=.35;g.fillStyle='#fff';g.beginPath();g.arc(joy.ox,joy.oy,48,0,7);g.fill();g.globalAlpha=.7;g.beginPath();g.arc(joy.ox+joy.dx*40,joy.oy+joy.dy*40,22,0,7);g.fill();g.globalAlpha=1}
-  const mm=Math.min(180,VW*.34)/MW,ox=VW-MW*mm-10,oy=VH*.5-MH*mm*.5-80;if(VW>360){g.globalAlpha=.85;g.fillStyle='rgba(10,15,35,.7)';g.fillRect(ox-4,oy-4,MW*mm+8,MH*mm+8);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[y*MW+x]){g.fillStyle=grid[y*MW+x]===99?'#39436a':'#5d6fae';g.fillRect(ox+x*mm,oy+y*mm,mm+.3,mm+.3)}
+  const mm=Math.min(180,VW*.34)/MW,ox=VW-MW*mm-10,oy=VH*.5-MH*mm*.5-80;if(VW>360){g.globalAlpha=.85;g.fillStyle='rgba(10,15,35,.7)';g.fillRect(ox-4,oy-4,MW*mm+8,MH*mm+8);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[y*MW+x]){g.fillStyle=isClosed(y*MW+x)?'#ff4d5e':grid[y*MW+x]===99?'#39436a':'#5d6fae';g.fillRect(ox+x*mm,oy+y*mm,mm+.3,mm+.3)}
     if(!p.imp)for(const t of p.tasks)if(!t.done){const st=stById(t.id),big=t.id===G.target;g.fillStyle='#ffd447';g.fillRect(ox+st.x*mm-(big?3:1),oy+st.y*mm-(big?3:1),big?8:4,big?8:4)}g.fillStyle='#fff';g.beginPath();g.arc(ox+p.x*mm,oy+p.y*mm,3,0,7);g.fill();g.globalAlpha=1}}
 
 /* ---------- HUD und Knöpfe ---------- */
@@ -1053,7 +1074,7 @@ function roleInfo(p){if(!p.role)return '';const R=ROLES[p.role];let x='';
 function guideSt(){const p=G.player;if(G.reactor&&!p.imp&&p.alive)return RST();if(p.imp||!G.target)return null;if(!myTask(G.target)){G.target=null;return null}return stById(G.target)}
 function hud(){if(!G)return;const p=G.player,pct=Math.min(100,Math.round(G.doneTasks/G.totalTasks*100));
   const h=`<div class="hrow"><span class="role ${p.imp?'imp':'crew'}">${p.imp?'❄️ VERRÄTER':'🧑‍🚀 CREW'}${p.role?` · ${ROLES[p.role].ic} ${ROLES[p.role].n}`:''}${p.ghost?' 👻':''}</span><div class="tbar"><i style="width:${pct}%"></i><span>Aufgaben der Crew: ${pct} %</span></div><span class="pill">⭐ ${S.stars}</span>${canWhisper()?`<span class="pill gh">👻 ${G.pendingWhisper?'Hinweis bereit':`${Math.min(G.wp||0,WSP_NEED)}/${WSP_NEED}`}</span>`:''}</div>
-  ${G.lights?'<div class="banner">⚠️ Licht aus! Stromkasten ⚡ im Reaktor reparieren</div>':''}${G.reactor?`<div class="banner rea">☢️ Reaktor-Alarm! Noch ${Math.ceil(G.reactor.t)} s · ${p.imp?'Die Crew muss ihn kühlen.':'Kühle den Reaktor ⚛️ (dem Pfeil folgen)'}</div>`:''}${p.inVent?'<div class="banner" style="background:#3b4257;animation:none">🕳️ Du bist im Lüftungsschacht. Wähle einen Ausgang.</div>':''}`;
+  ${G.lights?'<div class="banner">⚠️ Licht aus! Stromkasten ⚡ im Reaktor reparieren</div>':''}${G.reactor?`<div class="banner rea">☢️ Reaktor-Alarm! Noch ${Math.ceil(G.reactor.t)} s · ${p.imp?'Die Crew muss ihn kühlen.':'Kühle den Reaktor ⚛️ (dem Pfeil folgen)'}</div>`:''}${Object.keys(G.doorRooms).length?`<div class="banner" style="background:#8b2232;animation:none">🚪 Türen zu: ${Object.entries(G.doorRooms).map(([id,t])=>`${rName(id)} (${Math.ceil(t)} s)`).join(', ')}</div>`:''}${p.inVent?'<div class="banner" style="background:#3b4257;animation:none">🕳️ Du bist im Lüftungsschacht. Wähle einen Ausgang.</div>':''}`;
   if(h!==hudC){hudC=h;$('#hudTop').innerHTML=h}
   let head,body;
   if(p.imp){const left=G.chars.filter(c=>c.alive&&!c.imp).length;
@@ -1073,6 +1094,8 @@ function hud(){if(!G)return;const p=G.player,pct=Math.min(100,Math.round(G.doneT
     if(p.alive&&p.role==='waechter'&&!p.shieldUsed&&nearOther(c=>!c.shield))a+=`<button class="ab role" data-act="shield"><span>🛡️</span>Schützen</button>`;
     if(p.alive&&p.role==='sanitaeter'&&!p.thawUsed&&b)a+=`<button class="ab role" data-act="thaw"><span>🩹</span>Auftauen</button>`;
     if(p.alive&&p.role==='tarnkappe')a+=`<button class="ab inv" data-act="invis" ${p.invCool>0||p.invis>0?'disabled':''}><span>🫥</span>Unsichtbar${p.invis>0?`<small>${Math.ceil(p.invis)} s</small>`:p.invCool>0?`<small>${Math.ceil(p.invCool)} s</small>`:''}</button>`;
+    if(p.imp&&p.alive)a+=`<button class="ab sab" data-act="doors" ${G.doorCool>0?'disabled':''}><span>🚪</span>Türen${G.doorCool>0?`<small>${Math.ceil(G.doorCool)} s</small>`:''}</button>`;
+    if(!p.imp&&p.alive&&nearClosedDoor())a+=`<button class="ab use" data-act="doorOpen"><span>🔓</span>Tür öffnen</button>`;
     if(p.alive&&p.role==='saboteur')a+=`<button class="ab rea" data-act="reactor" ${G.sabCool>0||G.reactor||G.lights?'disabled':''}><span>☢️</span>Reaktor${G.sabCool>0?`<small>${Math.ceil(G.sabCool)} s</small>`:''}</button>`;
     if(canVent(p)&&ventAt(p))a+=`<button class="ab vent" data-act="vent"><span>🕳️</span>Schacht</button>`;
     if(b&&!p.ghost)a+=`<button class="ab rep" data-act="report"><span>📢</span>Melden</button>`;
@@ -1119,6 +1142,7 @@ ACT.howto=()=>openScreen(`<div class="wrap"><div class="panel"><h2>❓ So geht's
   <p>❄️ <b>Verräter:</b> Er friert Leute ein. Findest du jemanden im Eis, tippe auf «Melden». In der Besprechung erzählt jeder, wo er war. Achte darauf, wer schwindelt! Dann stimmt ihr ab.</p>
   <p>🎖️ <b>Spezialrollen der Crew:</b> 🔍 Detektiv (untersucht, wer Verräter ist), 🛡️ Wächter (schenkt einen Schutzschild), 🩹 Sanitäter (taut Eingefrorene auf), 🔧 Techniker (darf in die Schächte, repariert schneller).</p>
   <p>😈 <b>Spezialrollen der Verräter:</b> 🫥 Tarnkappe (kurz unsichtbar), ☢️ Saboteur (Reaktor-Alarm), 🧊 Frostmeister (schnellere Frostkanone).</p>
+  <p>🚪 <b>Türen:</b> Jeder Verräter kann einen Raum für 10 Sekunden absperren. Die Crew öffnet eine geschlossene Tür mit einer Rechnung.</p>
   <p>🕳️ <b>Lüftungsschächte:</b> In 14 Räumen gibt es Gitter im Boden. Verräter und Techniker können hineinsteigen und in einen verbundenen Raum wechseln. Wer dabei gesehen wird, ist verdächtig!</p>
   <p>👻 <b>Geister-Flüstern:</b> Wirst du eingefroren, rechnest du als Geist weiter. Nach 3 richtigen Antworten flüsterst du der Crew einen Hinweis zu: wo der Verräter zuletzt war oder wer sicher unschuldig ist.</p>
   <p>📹 <b>Tipp:</b> In der Überwachung kannst du nach 2 Rechnungen sehen, wer in den letzten 30 Sekunden wo war.</p>
@@ -1156,7 +1180,7 @@ function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</
   try{const j=await idbGet();if(j)IDBSAVE=JSON.parse(j)}catch(e){}
   const sv=load();if(sv){S=sv;migrate();save(true);home()}else{nameScreen();try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name)$('#pn').value=zc.name}catch(_){}}
   if(/^https?:/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host))setTimeout(()=>{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('zl_upd')!==m[1]){sessionStorage.setItem('zl_upd',m[1]);save(true);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})},1500)})();
-window.__zl={genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
+window.__zl={genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
 })();
 </script>
 </body>
