@@ -74,6 +74,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .banner{background:#b8233a;color:#fff;font:700 .9rem var(--f-head);padding:5px 10px;border-radius:8px;animation:pulse 1s ease-in-out infinite;pointer-events:none;align-self:center}
 @keyframes pulse{50%{opacity:.6}}
 #acts{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#acts.many{display:grid;grid-template-columns:repeat(2,auto);gap:8px;justify-items:end}#acts.many .ab{min-width:80px;min-height:64px}
+.ab.vent{background:#3b4257}.ab.role{background:#0f7c6b}.ab.inv{background:#4b5563}.ab.rea{background:#b45309}
+.rolecard{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:#0f1630;border:2px solid var(--gold);text-align:left}
+.rolecard>span{font-family:var(--f-emoji);font-size:2.2rem;line-height:1}
+.banner.rea{background:#b45309}
 .ab{min-width:88px;min-height:72px;border-radius:16px;border:3px solid rgba(255,255,255,.7);background:rgba(20,30,60,.85);color:#fff;font:700 .95rem var(--f-head);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px}
 .ab span{font-family:var(--f-emoji);font-size:1.6rem;line-height:1}
 .ab.use{background:#1d6fb8}.ab.rep{background:#c2410c}.ab.frz{background:#2a8fb3}.ab.sab{background:#7b2cbf}.ab.emg{background:#b8233a}
@@ -186,7 +191,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pad2=n=>String(n).padStart(2,'0');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP_VERSION='2026-11-12z9';
+const APP_VERSION='2026-12-04r1';
 const KEY='zahlongus_v1';
 let S=null;
 
@@ -595,7 +600,7 @@ daten(g,l){
 function genLP(topic,g,l){const q=L[topic](g,l);q.kind=q.kind||'num';return q}
 
 /* ---------- Profil speichern ---------- */
-const DEFSET={sound:true,fix:{},role:'random',tasksOpen:null,nChars:8,nImp:1};
+const DEFSET={sound:true,fix:{},role:'random',tasksOpen:null,nChars:8,nImp:1,roles:true};
 function fresh(name){return {v:1,name,grade:3,stars:0,color:0,hat:'',owned:{'':1},stats:{},retry:{},log:[],days:{},time:{},games:0,wins:0,impGames:0,impWins:0,tasks:0,caught:0,settings:{...DEFSET,fix:{}},flags:{},savedAt:0}}
 /* Spielstand: Neue Versionen ergänzen nur fehlende Felder. Nichts Vorhandenes wird gelöscht oder überschrieben. */
 function migrate(){const d=fresh(S.name);for(const k in d)if(S[k]===undefined||S[k]===null&&d[k]!==null)S[k]=d[k];
@@ -713,6 +718,25 @@ const ST=[
   {id:'rakete',x:27,y:43,n:'Rakete betanken',ic:'🚀',topic:'sub'},{id:'landung',x:36,y:46,n:'Landung planen',ic:'🛬',topic:'lage'},
   {id:'roboter',x:49,y:43,n:'Roboter bauen',ic:'🤖',topic:'formen'},{id:'schrauben',x:54,y:46,n:'Schrauben sortieren',ic:'🔩',topic:'daten'}];
 const TASKST=ST.filter(s=>!s.special);
+/* Lüftungsschächte: Schächte derselben Gruppe sind unterirdisch verbunden. */
+const VENTS=[
+  {id:'v1',room:'reaktor',x:9,y:9,g:'west'},{id:'v2',room:'maschine',x:5,y:23,g:'west'},{id:'v3',room:'kranken',x:14,y:31,g:'west'},
+  {id:'v4',room:'labor',x:34,y:3,g:'nord'},{id:'v5',room:'funk',x:46,y:9,g:'nord'},{id:'v6',room:'garten',x:75,y:4,g:'nord'},
+  {id:'v7',room:'navi',x:55,y:22,g:'ost'},{id:'v8',room:'kantine',x:74,y:16,g:'ost'},{id:'v9',room:'schlaf',x:64,y:35,g:'ost'},
+  {id:'v10',room:'lager',x:34,y:30,g:'sued'},{id:'v11',room:'hangar',x:31,y:46,g:'sued'},{id:'v12',room:'sport',x:15,y:42,g:'sued'},
+  {id:'v13',room:'kamera',x:53,y:34,g:'suedost'},{id:'v14',room:'werk',x:56,y:42,g:'suedost'}];
+const ventAt=(c,r)=>VENTS.find(v=>Math.hypot(v.x+.5-c.x,v.y+.5-c.y)<(r||1.2));
+const ventGroup=v=>VENTS.filter(o=>o.g===v.g&&o!==v);
+/* Rollen */
+const ROLES={
+  detektiv:{n:'Detektiv',ic:'🔍',team:'crew',d:'Stell dich neben eine Figur und tippe auf «Untersuchen». Nach 2 Rechnungen weisst du, ob sie ein Verräter ist. In der Besprechung erzählst du es allen.'},
+  waechter:{n:'Wächter',ic:'🛡️',team:'crew',d:'Einmal pro Runde gibst du jemandem einen Schutzschild (2 Rechnungen). Wer ihn trägt, kann einmal nicht eingefroren werden.'},
+  sanitaeter:{n:'Sanitäter',ic:'🩹',team:'crew',d:'Einmal pro Runde taust du eine eingefrorene Figur wieder auf (3 Rechnungen). Dann spielt sie wieder mit!'},
+  techniker:{n:'Techniker',ic:'🔧',team:'crew',d:'Du darfst die Lüftungsschächte 🕳️ benutzen. Licht und Reaktor reparierst du mit nur einer Rechnung. Aber Achtung: Wer dich in einen Schacht steigen sieht, hält dich für verdächtig!'},
+  tarnkappe:{n:'Tarnkappe',ic:'🫥',team:'imp',d:'Mit einer Rechnung wirst du 8 Sekunden lang unsichtbar. Dann sieht niemand, wen du einfrierst.'},
+  saboteur:{n:'Saboteur',ic:'☢️',team:'imp',d:'Du kannst einen Reaktor-Alarm auslösen. Kühlt die Crew den Reaktor nicht rechtzeitig, gewinnen die Verräter.'},
+  frostmeister:{n:'Frostmeister',ic:'🧊',team:'imp',d:'Deine Frostkanone lädt schneller und reicht weiter als bei den anderen.'}};
+const CREW_ROLES=['detektiv','waechter','sanitaeter','techniker'],IMP_ROLES=['tarnkappe','saboteur','frostmeister'];
 const stById=id=>ST.find(s=>s.id===id);
 function bfs(sx,sy,tx,ty){sx|=0;sy|=0;tx|=0;ty|=0;const prev=new Int32Array(MW*MH).fill(-1),q=[sy*MW+sx];prev[sy*MW+sx]=sy*MW+sx;let h=0;
   while(h<q.length){const c=q[h++];if(c===ty*MW+tx)break;const x=c%MW,y=(c/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[n]>=0||!grid[n])continue;prev[n]=c;q.push(n)}}
@@ -773,23 +797,28 @@ function newRound(){const N=S.settings.nChars,NI=nImps(),roleSet=S.settings.role
   const chars=[{id:0,ci:S.color,hat:S.hat,name:S.name,player:true}].concat(free.map((ci,i)=>({id:i+1,ci,hat:Math.random()<.5?hatsFree[i]:'',name:COLORS[ci][0]})));
   const botIds=shuffle(chars.slice(1).map(c=>c.id)),imps=imp?[0,...botIds.slice(0,NI-1)]:botIds.slice(0,NI);
   chars.forEach((c,i)=>{Object.assign(c,spawnPos(i,chars.length),{imp:imps.includes(c.id),alive:true,ghost:false,path:[],state:'idle',workT:0,face:1,step:0,tasks:[],done:0,cool:22,emerg:1,claim:null});
-    if(!c.imp)c.tasks=shuffle(TASKST.slice()).slice(0,TASKS_PER).map(s=>({id:s.id,prog:0,done:false}))});
-  G={t:0,chars,imps,player:chars[0],bodies:[],hist:[],lights:false,lightsT:0,sabCool:40,meeting:false,over:false,earned:0,totalTasks:chars.filter(c=>!c.imp).length*TASKS_PER,doneTasks:0,lastHist:0,lastEvent:null};
+    if(!c.imp)c.tasks=shuffle(TASKST.slice()).slice(0,TASKS_PER).map(s=>({id:s.id,prog:0,done:false}));
+    Object.assign(c,{role:null,scans:[],scanCool:20,shield:false,shieldUsed:false,thawUsed:false,invis:0,invCool:15,inVent:null})});
+  if(S.settings.roles){const crew=shuffle(chars.filter(c=>!c.imp)),k=Math.min(4,Math.max(1,crew.length-2)),cr=shuffle(CREW_ROLES.slice()),ir=shuffle(IMP_ROLES.slice());
+    crew.slice(0,k).forEach((c,i)=>c.role=cr[i]);chars.filter(c=>c.imp).forEach((c,i)=>c.role=ir[i%ir.length])}
+  G={t:0,chars,imps,player:chars[0],bodies:[],hist:[],lights:false,lightsT:0,sabCool:40,meeting:false,over:false,earned:0,totalTasks:chars.filter(c=>!c.imp).length*TASKS_PER,doneTasks:0,lastHist:0,lastEvent:null,ventSeen:[],attackSeen:[],reactor:null};
   closeScreen();closeModal();sfx('alarm');
   const partner=imp&&NI>1?chars.find(c=>c.imp&&!c.player):null,vt=NI>1?'2 Verräter':'ein Verräter';
   openScreen(`<div class="wrap reveal"><p class="fine">Deine Rolle in dieser Runde · ${N} Figuren · ${NI} Verräter</p><h1 style="color:${imp?'var(--red)':'var(--cyan)'}">${imp?'VERRÄTER':'CREW'}</h1><div class="preview">${avatarHTML(S.color,S.hat)}</div>
-  <div class="panel" style="text-align:left">${imp?`<b>Du bist ${partner?'ein':'der'} Verräter!</b> ${partner?`Dein Partner ist <b style="color:${txtCol(partner.ci)}">${esc(partner.name)}</b> (roter Name). Ihr friert euch nicht gegenseitig ein. `:''}Friere die Crew mit der Frostkanone ❄️ ein, ohne dass dich jemand sieht. Jeder Schuss braucht eine richtige Rechnung. Du kannst auch das Licht ausschalten. Gewinne, bevor die Crew alle Aufgaben erledigt!`:`<b>Du bist in der Crew!</b> Löse deine ${TASKS_PER} Aufgaben an den gelben Stationen (je 3 Rechnungen). Unter euch ${NI>1?'sind':'ist'} ${vt}, ${NI>1?'die':'der'} Leute einfrier${NI>1?'en':'t'}. Findest du jemanden, melde es und stimmt ab!`}</div>
+  <div class="panel" style="text-align:left">${imp?`<b>Du bist ${partner?'ein':'der'} Verräter!</b> ${partner?`Dein Partner ist <b style="color:${txtCol(partner.ci)}">${esc(partner.name)}</b> (roter Name). Ihr friert euch nicht gegenseitig ein. `:''}Friere die Crew mit der Frostkanone ❄️ ein, ohne dass dich jemand sieht. Jeder Schuss braucht eine richtige Rechnung. Du kannst auch das Licht ausschalten. Gewinne, bevor die Crew alle Aufgaben erledigt!`:`<b>Du bist in der Crew!</b> Löse deine ${TASKS_PER} Aufgaben an den gelben Stationen (je 3 Rechnungen). Unter euch ${NI>1?'sind':'ist'} ${vt}, ${NI>1?'die':'der'} Leute einfrier${NI>1?'en':'t'}. Findest du jemanden, melde es und stimmt ab!`}${imp?' Du kannst durch die Lüftungsschächte 🕳️ schlüpfen.':''}</div>
+  ${chars[0].role?`<div class="rolecard"><span>${ROLES[chars[0].role].ic}</span><div><b>Deine Spezialrolle: ${ROLES[chars[0].role].n}</b><br>${ROLES[chars[0].role].d}</div></div>`:S.settings.roles?'<p class="fine">Diesmal hast du keine Spezialrolle. Andere in der Crew vielleicht schon …</p>':''}
   <button class="btn go" data-act="startRound">Los geht's!</button></div>`)}
 ACT.startRound=()=>{closeScreen();G.target=G.player.imp?null:nearestTask();toast(G.player.imp?'❄️ Friere heimlich die Crew ein!':'📋 Löse deine Aufgaben! Der gelbe Pfeil zeigt dir den Weg.')};
 ACT.play=()=>{newRound()};
 
 function update(dt){if(!G||G.over)return;G.t+=dt;const p=G.player;
   let vx=(keys.R-keys.L),vy=(keys.D-keys.U);if(joy&&joy.active){vx=joy.dx;vy=joy.dy}const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
-  const sp=(p.ghost?4.6:4)*dt;moveC(p,vx*sp,vy*sp,p.ghost);if(Math.abs(vx)>.1)p.face=Math.sign(vx);p.step=l>.1?p.step+dt*12:0;
+  const sp=(p.ghost?4.6:4)*dt;if(!p.inVent)moveC(p,vx*sp,vy*sp,p.ghost);if(Math.abs(vx)>.1)p.face=Math.sign(vx);p.step=l>.1?p.step+dt*12:0;
   for(const c of G.chars)if(!c.player)botUpdate(c,dt);
   if(G.lights){G.lightsT+=dt;if(G.lightsT>32&&!p.imp){G.lights=false;toast('💡 Die Crew hat das Licht repariert.')}else if(G.lightsT>32){G.lights=false}}
-  G.sabCool=Math.max(0,G.sabCool-dt);for(const c of G.chars)c.cool=Math.max(0,c.cool-dt);
-  if(G.t-G.lastHist>=1){G.lastHist=G.t;const snap={t:G.t,r:{}};for(const c of G.chars)if(c.alive)snap.r[c.id]=roomOf(c.x,c.y);G.hist.push(snap);if(G.hist.length>90)G.hist.shift()}
+  G.sabCool=Math.max(0,G.sabCool-dt);for(const c of G.chars){c.cool=Math.max(0,c.cool-dt);c.invis=Math.max(0,c.invis-dt);c.invCool=Math.max(0,c.invCool-dt);if(c.player)c.scanCool=Math.max(0,c.scanCool-dt)}
+  if(G.reactor){G.reactor.t-=dt;if(G.reactor.t<=0){G.reactor=null;endRound('imp','Der Reaktor ist überhitzt! Die Crew hat ihn nicht rechtzeitig gekühlt.');return}}
+  if(G.t-G.lastHist>=1){G.lastHist=G.t;const snap={t:G.t,r:{}};for(const c of G.chars)if(c.alive)snap.r[c.id]=c.inVent?'gang':roomOf(c.x,c.y);G.hist.push(snap);if(G.hist.length>90)G.hist.shift()}
   checkEnd()}
 function moveC(c,dx,dy,ghost){const r=.28;const ok=(x,y)=>ghost?x>1&&y>1&&x<MW-1&&y<MH-1:walk(x-r,y-r)&&walk(x+r,y-r)&&walk(x-r,y+r)&&walk(x+r,y+r);if(ok(c.x+dx,c.y))c.x+=dx;if(ok(c.x,c.y+dy))c.y+=dy}
 function goTo(c,x,y){c.path=bfs(c.x,c.y,x,y);c.state='walk'}
@@ -798,27 +827,58 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const roomAt=(id,t)=>{let best=null;for(const h of G.hist){if(h.t<=t+.01)best=h;else break}return best?best.r[id]:null};
 function botUpdate(c,dt){if(!c.alive&&!c.ghost)return;const speed=c.ghost?2.6:3.1;
   if(c.imp&&c.alive){impostorBot(c,dt,speed);return}
-  if(c.alive&&!G.meeting){for(const b of G.bodies){if(!b.reported&&dist(c,b)<4&&roomOf(c.x,c.y)===b.room){b.reported=true;setTimeout(()=>startMeeting(c,b),400);return}}}
+  if(c.alive&&!G.meeting){
+    if(c.thawing){if(!G.bodies.includes(c.thawing)||c.thawing.reported)c.thawing=null;else{c.thawT-=dt;if(c.thawT<=0){thaw(c.thawing,c);c.thawing=null}return}}
+    if(c.fix&&G.reactor){if(c.state==='walk')followPath(c,dt,speed+.4);else{c.fixT-=dt;if(c.fixT<=0)endReactor(c)}return}
+    if(c.role==='detektiv'){c.scanCool-=dt;if(c.scanCool<=0){const o=G.chars.find(o=>o!==c&&o.alive&&!o.inVent&&!(o.invis>0)&&dist(o,c)<2.2&&!c.scans.some(x=>x.id===o.id));if(o){c.scans.push({id:o.id,imp:o.imp,said:false});c.scanCool=55}}}
+    if(c.role==='waechter'&&!c.shieldUsed&&G.t>20){const o=G.chars.find(o=>o!==c&&o.alive&&!o.shield&&dist(o,c)<3);if(o){o.shield=true;c.shieldUsed=true}}
+    for(const b of G.bodies){if(!b.reported&&!b.thawing&&dist(c,b)<4&&roomOf(c.x,c.y)===b.room){
+      if(c.role==='sanitaeter'&&!c.thawUsed){b.thawing=1;c.thawing=b;c.thawT=4;c.path=[];c.state='idle';return}
+      b.reported=true;setTimeout(()=>startMeeting(c,b),400);return}}}
   if(c.state==='walk'){followPath(c,dt,speed);if(!c.path.length){c.state='work';c.workT=(G.player.imp?13:9)+Math.random()*4}}
   else if(c.state==='work'){c.workT-=dt;if(c.workT<=0){const t=c.tasks.find(t=>t.id===c.target&&!t.done);if(t){t.done=true;G.doneTasks++}c.state='idle'}}
   else{const open=c.tasks.filter(t=>!t.done);let st;if(open.length){const t=P(open);st=stById(t.id);c.target=t.id}else{st=P(ST);c.target=null}goTo(c,st.x+.5+(Math.random()-.5),st.y+.5+(Math.random()-.5)*.5)}}
 function impostorBot(c,dt,speed){
-  if(!G.player.imp&&!G.lights&&G.sabCool<=0&&G.t>50&&Math.random()<dt/25){G.lights=true;G.lightsT=0;G.sabCool=70;sfx('alarm');toast('⚠️ Licht aus! Repariere den Stromkasten ⚡ im Reaktor.')}
-  if(c.cool<=0&&G.t>25){const room=roomOf(c.x,c.y);const others=G.chars.filter(o=>o.alive&&o!==c&&!o.imp);
-    for(const v of others){if(dist(c,v)<1.6&&roomOf(v.x,v.y)===room){const witnesses=others.filter(o=>o!==v&&dist(o,c)<(G.lights?3:VIEW+.5));if(!witnesses.length){freeze(c,v);return}}}}
-  if(c.state==='walk'){followPath(c,dt,speed+.2);if(c.hunt&&c.hunt.alive&&Math.random()<dt*1.2){goTo(c,c.hunt.x,c.hunt.y)}}
-  else{c.workT-=dt;if(c.workT<=0){if(c.cool<6&&Math.random()<.7){const prey=P(G.chars.filter(o=>o.alive&&!o.imp));c.hunt=prey;if(prey)goTo(c,prey.x,prey.y)}else{c.hunt=null;const st=P(ST);goTo(c,st.x+.5,st.y+.5)}c.workT=R(2,5)}}}
-function freeze(by,v){v.alive=false;v.ghost=!v.player;by.cool=(v.player?30:28)+(G.imps.length>1?10:0);sfx('frz');const b={id:v.id,ci:v.ci,hat:v.hat,x:v.x,y:v.y,room:roomOf(v.x,v.y),t:G.t,by:by.id,reported:false};G.bodies.push(b);G.lastEvent=b;
+  if(c.inVent){c.ventT-=dt;if(c.ventT<=0){const t=P(ventGroup(c.inVent))||c.inVent;c.x=t.x+.5;c.y=t.y+.5;c.inVent=null;c.path=[];c.state='idle';c.workT=R(1,3);ventWitness(c,t,false)}return}
+  if(c.ventGoal&&c.state!=='walk'){const v=c.ventGoal;c.ventGoal=null;if(Math.hypot(v.x+.5-c.x,v.y+.5-c.y)<.9){c.inVent=v;c.ventT=2+Math.random()*2;ventWitness(c,v,true);return}}
+  if(c.role==='saboteur'&&!G.reactor&&!G.lights&&G.sabCool<=0&&G.t>70&&Math.random()<dt/30)startReactor();
+  if(!G.player.imp&&!G.lights&&!G.reactor&&G.sabCool<=0&&G.t>50&&Math.random()<dt/25){G.lights=true;G.lightsT=0;G.sabCool=70;sfx('alarm');toast('⚠️ Licht aus! Repariere den Stromkasten ⚡ im Reaktor.')}
+  if(c.cool<=0&&G.t>25){const room=roomOf(c.x,c.y);const others=G.chars.filter(o=>o.alive&&o!==c&&!o.imp&&!o.inVent),fr=c.role==='frostmeister'?2.2:1.6;
+    for(const v of others){if(dist(c,v)<fr&&roomOf(v.x,v.y)===room){const witnesses=c.invis>0?[]:others.filter(o=>o!==v&&dist(o,c)<(G.lights?3:VIEW+.5));if(!witnesses.length){freeze(c,v);return}}}}
+  if(c.state==='walk'){followPath(c,dt,speed+.2);if(c.role==='tarnkappe'&&c.hunt&&c.cool<=0&&!(c.invis>0)&&c.invCool<=0&&dist(c,c.hunt)<5){c.invis=8;c.invCool=40}
+    if(c.hunt&&c.hunt.alive&&!c.ventGoal&&Math.random()<dt*1.2){goTo(c,c.hunt.x,c.hunt.y)}}
+  else{c.workT-=dt;if(c.workT<=0){if(c.cool<6&&Math.random()<.7){const prey=P(G.chars.filter(o=>o.alive&&!o.imp));c.hunt=prey;if(prey)goTo(c,prey.x,prey.y)}else{c.hunt=null;const vh=VENTS.find(v=>v.room===roomOf(c.x,c.y));if(vh&&Math.random()<.15){c.ventGoal=vh;goTo(c,vh.x+.5,vh.y+.5)}else{const st=P(ST);goTo(c,st.x+.5,st.y+.5)}}c.workT=R(2,5)}}}
+function freeze(by,v){
+  if(v.shield){v.shield=false;by.cool=Math.max(by.cool,12);sfx('bad');G.attackSeen.push({v:v.id,by:by.id});
+    if(by.player)toast(`🛡️ ${v.name} hatte einen Schutzschild! Die Frostkanone prallt ab.`);else if(v.player)toast(`🛡️ ${by.name} wollte dich einfrieren! Dein Schutzschild hat dich gerettet.`);else if(G.player.role==='waechter'&&G.player.shieldOn===v.id)toast(`🛡️ Dein Schild hat ${v.name} gerettet!`);
+    return false}
+  v.alive=false;v.ghost=!v.player;v.inVent=null;by.cool=((v.player?30:28)+(G.imps.length>1?10:0))*(by.role==='frostmeister'?.65:1);sfx('frz');const b={id:v.id,ci:v.ci,hat:v.hat,x:v.x,y:v.y,room:roomOf(v.x,v.y),t:G.t,by:by.id,reported:false};G.bodies.push(b);G.lastEvent=b;
   if(v.player){v.ghost=true;const g0=G;setTimeout(()=>{if(G!==g0||G.over)return;openModal(`<h2>❄️ Du wurdest eingefroren!</h2><p>Der Verräter hat dich erwischt. Als Geist 👻 schwebst du jetzt durch die Wände.</p><p><b>Du kannst trotzdem helfen:</b> Löse weiter deine Aufgaben. An jeder Station kannst du als Geist rechnen. Nach 3 richtigen Antworten darfst du der Crew einen Hinweis zuflüstern 👻.</p><button class="btn go" data-act="close">Weiter</button>`)},300)}
-  if(by.player){const wit=G.chars.filter(o=>o.alive&&!o.player&&dist(o,by)<(G.lights?3:VIEW)&&roomOf(o.x,o.y)===roomOf(by.x,by.y));if(wit.length){b.witness=wit[0].id;b.reported=true;setTimeout(()=>startMeeting(wit[0],b),700)}}}
+  if(by.player&&!(by.invis>0)){const wit=G.chars.filter(o=>o.alive&&!o.player&&!o.inVent&&dist(o,by)<(G.lights?3:VIEW)&&roomOf(o.x,o.y)===roomOf(by.x,by.y));if(wit.length){b.witness=wit[0].id;b.reported=true;setTimeout(()=>startMeeting(wit[0],b),700)}}
+  if(!by.player){const vh=VENTS.find(x=>x.room===roomOf(by.x,by.y));if(vh&&Math.random()<.75){by.hunt=null;by.ventGoal=vh;goTo(by,vh.x+.5,vh.y+.5)}}
+  return true}
+function thaw(b,by){const c=G.chars[b.id];G.bodies=G.bodies.filter(x=>x!==b);Object.assign(c,{alive:true,ghost:false,x:b.x,y:b.y,path:[],state:'idle'});if(by)by.thawUsed=true;sfx('task');
+  if(c.player){closeModal();toast(`🩹 ${by?by.name:'Jemand'} hat dich aufgetaut! Du spielst wieder mit.`)}else toast(by&&by.player?`🩹 Du hast ${c.name} aufgetaut!`:`🩹 ${c.name} wurde wieder aufgetaut!`)}
+/* Wer sieht, dass jemand in einen Schacht steigt oder herausklettert? */
+function ventWitness(c,v,enter){if(c.invis>0)return;for(const o of G.chars){if(o===c||!o.alive||o.inVent||(o.imp&&c.imp))continue;if(roomOf(o.x,o.y)!==v.room||dist(o,c)>(G.lights?3:VIEW))continue;
+  G.ventSeen.push({by:o.id,who:c.id,enter});if(o.player&&!c.player)toast(`👀 Du hast gesehen, wie ${c.name} ${enter?'in einen Lüftungsschacht gestiegen':'aus einem Lüftungsschacht geklettert'} ist!`)}}
+const RST=()=>stById('reaktor');
+function startReactor(){if(G.reactor)return;G.reactor={t:45};G.sabCool=75;sfx('alarm');const r=RST();
+  G.chars.filter(c=>c.alive&&!c.imp&&!c.player).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).slice(0,2).forEach(c=>{c.fix=true;c.fixT=c.role==='techniker'?2:5;c.thawing=null;goTo(c,r.x+.5,r.y+1.5)});
+  toast(G.player.imp?'☢️ Reaktor-Alarm ausgelöst!':'☢️ Reaktor-Alarm! Schnell zum Reaktor ⚛️ und kühlen!')}
+function endReactor(by){G.reactor=null;G.chars.forEach(c=>c.fix=false);sfx('task');toast(by&&by.player?'❄️ Du hast den Reaktor gekühlt!':'❄️ Die Crew hat den Reaktor gekühlt.')}
 ACT.close=()=>closeModal();
 
 /* ---------- Aktionen des Spielers ---------- */
 const nearSt=()=>{const p=G.player;let best=null,bd=9;for(const s of ST){const d=Math.hypot(s.x+.5-p.x,s.y+.5-p.y);if(d<USE_R&&d<bd){bd=d;best=s}}return best};
 const nearBody=()=>G.bodies.find(b=>!b.reported&&dist(b,G.player)<REPORT_R);
-const nearVictim=()=>G.chars.find(c=>c.alive&&!c.player&&!c.imp&&dist(c,G.player)<FRZ_R);
+const frzR=()=>G.player.role==='frostmeister'?2.3:FRZ_R;
+const nearVictim=()=>G.chars.find(c=>c.alive&&!c.player&&!c.imp&&!c.inVent&&dist(c,G.player)<frzR());
+const nearOther=f=>G.chars.find(c=>c.alive&&!c.player&&!c.inVent&&!(c.invis>0&&!G.player.imp)&&dist(c,G.player)<2.2&&(!f||f(c)));
+const canVent=p=>p.alive&&(p.imp||p.role==='techniker');
 const myTask=id=>G.player.tasks.find(t=>t.id===id&&!t.done);
-function doUse(){if(!G||G.meeting||G.over||Q)return;const p=G.player,s=nearSt();if(!s)return;
+function doUse(){if(!G||G.meeting||G.over||Q||G.player.inVent)return;const p=G.player,s=nearSt();if(!s)return;
+  if(G.reactor&&s.id==='reaktor'&&!p.imp&&p.alive){reactorTask();return}
   if(s.special==='emergency'){if(p.ghost)return toast('Geister können keine Besprechung einberufen.');if(!p.emerg)return toast('Du hast deinen Notfall-Knopf schon benutzt.');p.emerg=0;startMeeting(p,null);return}
   if(s.special==='lights'){if(!G.lights)return toast('Das Licht funktioniert. Alles in Ordnung.');if(p.imp)return toast('Als Verräter lässt du das Licht lieber aus. 😉');lightsTask(0);return}
   if(s.special==='cams'){camsTask(0);return}
@@ -826,13 +886,28 @@ function doUse(){if(!G||G.meeting||G.over||Q)return;const p=G.player,s=nearSt();
   if(p.ghost&&s.topic&&!myTask(s.id)){ghostPractice(s);return}
   const t=myTask(s.id);if(!t)return toast(p.tasks.find(t=>t.id===s.id)?'Diese Aufgabe hast du schon erledigt.':'Das ist nicht deine Aufgabe. Schau in deine Liste!');doTask(s,t)}
 function doTask(s,t){ask(nextQ(s.topic),{title:`${s.ic} ${s.n}`,steps:[t.prog,3],onOk:()=>{t.prog++;if(t.prog>=3){t.done=true;G.doneTasks++;S.tasks++;S.stars+=2;save();sfx('task');toast(`✅ ${s.n} erledigt! +2 ⭐`);if(G.target===s.id)G.target=nearestTask();flashTasks();checkEnd()}else setTimeout(()=>{if(G&&!G.meeting&&!G.over&&nearSt()===s)doTask(s,t)},350)},onFail:()=>setTimeout(()=>{if(G&&!G.meeting&&!G.over)doTask(s,t)},200)})}
-function lightsTask(n){ask(nextQ('add'),{title:'⚡ Stromkasten reparieren',steps:[n,2],onOk:()=>{if(n+1>=2){G.lights=false;toast('💡 Licht repariert!');sfx('task')}else setTimeout(()=>lightsTask(n+1),300)},onFail:()=>setTimeout(()=>lightsTask(n),200)})}
+/* Mehrere Rechnungen nacheinander, danach done() */
+function chainAsk(need,title,done,topic,k){k=k||0;ask(nextQ(topic||'mix'),{title,steps:[k,need],onOk:()=>{if(k+1>=need)done();else setTimeout(()=>{if(G&&!G.meeting&&!G.over)chainAsk(need,title,done,topic,k+1)},300)},onFail:()=>setTimeout(()=>{if(G&&!G.meeting&&!G.over)chainAsk(need,title,done,topic,k)},200)})}
+function lightsTask(){chainAsk(G.player.role==='techniker'?1:2,'⚡ Stromkasten reparieren',()=>{if(!G.lights)return;G.lights=false;toast('💡 Licht repariert!');sfx('task')},'add')}
+function reactorTask(){chainAsk(G.player.role==='techniker'?1:2,'⚛️ Reaktor kühlen',()=>{if(G.reactor)endReactor(G.player)})}
+ACT.vent=()=>{const p=G.player;if(!G||G.meeting||G.over||Q||p.inVent||!canVent(p))return;const v=ventAt(p);if(!v)return;p.inVent=v;p.x=v.x+.5;p.y=v.y+.5;ventWitness(p,v,true);sfx('tap')};
+ACT.ventGo=id=>{const p=G.player;if(!G||!p.inVent)return;const v=VENTS.find(x=>x.id===id);if(!v||v.g!==p.inVent.g)return;p.inVent=v;p.x=v.x+.5;p.y=v.y+.5;sfx('tap')};
+ACT.ventExit=()=>{const p=G.player;if(!G||!p.inVent)return;const v=p.inVent;p.inVent=null;ventWitness(p,v,false);sfx('tap')};
+ACT.scan=()=>{const p=G.player;if(!G||Q||p.role!=='detektiv'||!p.alive||p.scanCool>0)return;const o=nearOther(c=>!p.scans.some(x=>x.id===c.id));if(!o)return toast('Stell dich neben eine Figur, die du noch nicht untersucht hast.');
+  chainAsk(2,`🔍 ${o.name} untersuchen`,()=>{p.scans.push({id:o.id,imp:o.imp,said:false});p.scanCool=40;sfx(o.imp?'alarm':'task');
+    openModal(`<h2>🔍 Ergebnis</h2><div class="preview">${avatarHTML(o.ci,o.hat).replace('width="40" height="40"','width="90" height="90"')}</div><p style="font-size:1.2rem;text-align:center"><b>${esc(o.name)}</b> ist ${o.imp?'<b style="color:var(--red)">ein VERRÄTER!</b>':'<b style="color:var(--green)">unschuldig</b>.'}</p><p class="fine">In der nächsten Besprechung erzählst du es allen. Melde eine eingefrorene Figur oder drück den Notfall-Knopf 🚨 auf der Brücke.</p><button class="btn go" data-act="close">Weiter</button>`)})};
+ACT.shield=()=>{const p=G.player;if(!G||Q||p.role!=='waechter'||!p.alive||p.shieldUsed)return;const o=nearOther(c=>!c.shield);if(!o)return;
+  chainAsk(2,`🛡️ Schutzschild für ${o.name}`,()=>{if(!o.alive)return;o.shield=true;p.shieldUsed=true;p.shieldOn=o.id;sfx('task');toast(`🛡️ ${o.name} trägt jetzt deinen Schutzschild.`)})};
+ACT.thaw=()=>{const p=G.player;if(!G||Q||p.role!=='sanitaeter'||!p.alive||p.thawUsed)return;const b=nearBody();if(!b)return;const c=G.chars[b.id];
+  chainAsk(3,`🩹 ${c.name} auftauen`,()=>{if(!G.bodies.includes(b)||b.reported)return toast('Zu spät, jemand hat es schon gemeldet.');thaw(b,p)})};
+ACT.invis=()=>{const p=G.player;if(!G||Q||p.role!=='tarnkappe'||!p.alive||p.invCool>0||p.invis>0)return;chainAsk(1,'🫥 Tarnkappe aufsetzen',()=>{p.invis=8;p.invCool=40;sfx('frz');toast('🫥 Du bist 8 Sekunden lang unsichtbar!')})};
+ACT.reactor=()=>{const p=G.player;if(!G||Q||p.role!=='saboteur'||!p.alive||G.sabCool>0||G.reactor||G.lights)return;chainAsk(1,'☢️ Reaktor-Alarm auslösen',()=>{if(!G.reactor)startReactor()})};
 function camsTask(n){ask(nextQ('mix'),{title:'📹 Kameras einschalten',steps:[n,2],onOk:()=>{if(n+1>=2)showCams();else setTimeout(()=>camsTask(n+1),300)},onFail:()=>setTimeout(()=>camsTask(n),200)})}
 function showCams(){const since=G.t-30,seen={};for(const h of G.hist){if(h.t<since)continue;for(const id in h.r){const r=h.r[id];if(r==='gang')continue;(seen[r]=seen[r]||new Set()).add(+id)}}
   openModal(`<h2>📹 Kameras: die letzten 30 Sekunden</h2><p class="fine">Wer war in welchem Raum?</p>${ROOMS.map(r=>`<div class="rowx"><span>${r.n}</span><span>${seen[r.id]?[...seen[r.id]].map(id=>{const c=G.chars[id];return avatarHTML(c.ci,c.hat,!c.alive)}).join(''):'<span class="fine">niemand</span>'}</span></div>`).join('')}<button class="btn go" data-act="close">Schliessen</button>`)}
-function doReport(){if(!G||G.meeting||G.over||Q)return;const b=nearBody();if(!b)return;if(G.player.ghost)return toast('Geister können nichts melden.');b.reported=true;startMeeting(G.player,b)}
-function doFreeze(){if(!G||G.meeting||G.over||Q)return;const p=G.player;if(!p.imp)return;const v=nearVictim();if(!v)return toast('Niemand ist nah genug.');if(p.cool>0)return toast(`Die Frostkanone lädt noch (${Math.ceil(p.cool)} s).`);
-  ask(nextQ('mix'),{title:`❄️ Frostkanone auf ${v.name} laden`,onOk:fast=>{if(!v.alive)return;if(dist(v,p)>FRZ_R+1.2)return toast(`${v.name} ist zu weit weg.`);freeze(p,v);toast(`❄️ ${v.name} ist eingefroren!`);checkEnd()},onFail:()=>{p.cool=8;toast('Die Frostkanone klemmt! Warte kurz.')}})}
+function doReport(){if(!G||G.meeting||G.over||Q||G.player.inVent)return;const b=nearBody();if(!b)return;if(G.player.ghost)return toast('Geister können nichts melden.');b.reported=true;startMeeting(G.player,b)}
+function doFreeze(){if(!G||G.meeting||G.over||Q||G.player.inVent)return;const p=G.player;if(!p.imp)return;const v=nearVictim();if(!v)return toast('Niemand ist nah genug.');if(p.cool>0)return toast(`Die Frostkanone lädt noch (${Math.ceil(p.cool)} s).`);
+  ask(nextQ('mix'),{title:`❄️ Frostkanone auf ${v.name} laden`,onOk:fast=>{if(!v.alive)return;if(dist(v,p)>frzR()+1.2)return toast(`${v.name} ist zu weit weg.`);if(freeze(p,v))toast(`❄️ ${v.name} ist eingefroren!`);checkEnd()},onFail:()=>{p.cool=8;toast('Die Frostkanone klemmt! Warte kurz.')}})}
 function doSabotage(){if(!G||!G.player.imp||G.meeting||G.over||Q)return;if(G.lights)return toast('Das Licht ist schon aus.');if(G.sabCool>0)return toast(`Sabotage lädt noch (${Math.ceil(G.sabCool)} s).`);
   ask(nextQ('mix'),{title:'💡 Licht ausschalten',onOk:()=>{G.lights=true;G.lightsT=0;G.sabCool=60;sfx('alarm');toast('Licht aus! Die Crew sieht jetzt fast nichts.')}})}
 /* ---------- Geister-Flüstern ----------
@@ -855,7 +930,7 @@ ACT.whisperGo=k=>{if(!canWhisper())return closeModal();const h=k==='clear'?(clea
 ACT.use=doUse;ACT.report=doReport;ACT.freeze=doFreeze;ACT.sab=doSabotage;
 
 /* ---------- Besprechung ---------- */
-function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
+function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;G.reactor=null;for(const c of G.chars){c.inVent=null;c.invis=0;c.thawing=null;c.fix=false}for(const b of G.bodies)b.thawing=0;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
   const tm=G.t,lines=[],alive=G.chars.filter(c=>c.alive),nm=c=>c.player?`${c.name} (du)`:c.name;
   if(body){const v=G.chars[body.id];lines.push({c:caller,t:caller.player?`Ich habe ${v.name} im Raum «${rName(body.room)}» gefunden. Eingefroren!`:`Ich habe ${nm(v)} im Raum «${rName(body.room)}» gefunden. Eingefroren!`});
     if(body.witness!=null){const w=G.chars[body.witness];lines.push({c:w,t:`Ich habe es gesehen! ${nm(G.chars[body.by])} hat ${nm(v)} eingefroren!`,acc:body.by,strong:1})}}
@@ -874,6 +949,12 @@ function buildStatements(){const M=G.meet,tm=M.tm,body=M.body,lines=M.lines,nm=c
     if(body){let seen=null;for(let k=-10;k<=3&&!seen;k++){if(roomAt(b.id,body.t+k)!==body.room)continue;for(const o of G.chars){if(o===b||o.id===body.id)continue;if(roomAt(o.id,body.t+k)===body.room&&(o.alive||o.player)){seen=o;break}}}
       if(seen)lines.push({c:b,t:`Ich habe ${nm(seen)} im Raum «${rName(body.room)}» gesehen, kurz bevor es passiert ist!`,acc:seen.id})}}
   for(const id in M.claims){const claimer=G.chars[id],C=M.claims[id];for(const b of G.chars){if(!b.alive||b.player||b.imp||b===claimer)continue;if(roomAt(b.id,tm-4)===C&&roomAt(+id,tm-4)!==C){lines.push({c:b,t:`Das stimmt nicht! Ich war selbst im Raum «${rName(C)}», und ${nm(claimer)} war nicht dort.`,acc:+id,strong:1});break}}}
+  /* Rollen: Detektiv-Ergebnisse, abgeprallte Angriffe, Beobachtungen bei Lüftungsschächten */
+  for(const c of G.chars){if(!c.alive||c.role!=='detektiv'||(c.imp))continue;for(const x of c.scans){if(x.said)continue;x.said=true;const o=G.chars[x.id];if(!o.alive)continue;
+    lines.push(x.imp?{c,t:`Ich bin Detektiv 🔍 und habe ${nm(o)} untersucht: ${nm(o)} ist ein VERRÄTER!`,acc:o.id,big:1}:{c,t:`Ich bin Detektiv 🔍 und habe ${nm(o)} untersucht: ${nm(o)} ist kein Verräter.`,clear:o.id})}}
+  for(const a of G.attackSeen){const v=G.chars[a.v],w=G.chars[a.by];if(!v.alive||!w.alive)continue;lines.push({c:v,t:`${nm(w)} wollte mich einfrieren! Mein Schutzschild hat mich gerettet.`,acc:w.id,big:1})}G.attackSeen=[];
+  {const done=new Set();for(const e of G.ventSeen){const w=G.chars[e.by],o=G.chars[e.who];if(!w.alive||!o.alive||done.has(o.id)||(w.imp&&!w.player))continue;done.add(o.id);
+    lines.push({c:w,t:`Ich habe gesehen, wie ${nm(o)} ${e.enter?'in einen Lüftungsschacht gestiegen':'aus einem Lüftungsschacht geklettert'} ist!`,acc:o.id,strong:1})}G.ventSeen=[]}
   /* Geister-Flüstern kommt als letzte Aussage, direkt vor der Abstimmung */
   if(G.pendingWhisper){const w=G.pendingWhisper;G.pendingWhisper=null;const accs=w.room?G.chars.filter(c=>c.alive&&roomAt(c.id,w.at)===w.room).map(c=>c.id):[];
     lines.push({c:G.player,gh:1,t:`👻 Ein Flüstern aus dem Jenseits: ${w.t}`,accs,clear:w.clear})}
@@ -888,7 +969,7 @@ function voteHTML(){const p=G.player;return `<h3>${p.alive?'Wer ist der Verräte
   <div class="row2"><button class="btn" data-act="vote" data-arg="skip" ${p.alive?'':'disabled'}>Überspringen</button><button class="btn red" data-act="doVote" ${p.alive&&G.meet.myVote==null?'disabled':''}>${p.alive?'Abstimmen':'Ergebnis ansehen'}</button></div>`}
 ACT.vote=id=>{G.meet.myVote=id==='skip'?'skip':+id;sfx('vote');showChat(G.meet.lines.length-1)};
 ACT.doVote=()=>{const M=G.meet;M.voted=true;const sc={},alive=G.chars.filter(c=>c.alive);for(const c of alive)sc[c.id]=0;
-  for(const l of M.lines){if(l.acc!=null&&sc[l.acc]!=null)sc[l.acc]+=l.strong?5:3;if(l.accs)for(const id of l.accs)if(sc[id]!=null)sc[id]+=l.accs.length<=2?4:2;if(l.clear!=null&&sc[l.clear]!=null)sc[l.clear]-=99}
+  for(const l of M.lines){if(l.acc!=null&&sc[l.acc]!=null)sc[l.acc]+=(l.strong?5:3)+(l.big?15:0);if(l.accs)for(const id of l.accs)if(sc[id]!=null)sc[id]+=l.accs.length<=2?4:2;if(l.clear!=null&&sc[l.clear]!=null)sc[l.clear]-=99}
   const votes={};const add=(k)=>{votes[k]=(votes[k]||0)+1};if(G.player.alive)add(M.myVote==null?'skip':M.myVote);
   for(const b of alive){if(b.player)continue;let best='skip',bs=2;for(const c of alive){if(c===b)continue;const s=sc[c.id]+(b.imp?0:0);if(s>bs){bs=s;best=c.id}}
     if(b.imp){if(best===b.id||best==='skip'){best=Math.random()<.5?'skip':P(alive.filter(c=>c!==b)).id}else if(G.chars[best]&&G.chars[best].imp)best='skip'}add(best)}
@@ -909,7 +990,7 @@ function checkEnd(){if(!G||G.over||G.meeting)return;const impsAlive=G.chars.filt
 function endRound(win,why){G.over=true;closeModal();const p=G.player,iWon=(win==='imp')===p.imp;S.games++;if(p.imp)S.impGames++;if(iWon){S.wins++;if(p.imp)S.impWins++;const b=p.imp?15:10;S.stars+=b;G.earned+=b}save();sfx(iWon?'win':'lose');
   const imps=G.imps.map(id=>G.chars[id]),two=imps.length>1,who=imps.map(c=>`<b style="color:${txtCol(c.ci)}">${esc(c.player?'DU':c.name)}</b>`).join(' und ');
   openScreen(`<div class="wrap reveal"><h1 style="color:${win==='crew'?'var(--cyan)':'var(--red)'}">${win==='crew'?'DIE CREW GEWINNT':two?'DIE VERRÄTER GEWINNEN':'DER VERRÄTER GEWINNT'}</h1><p>${esc(why)}</p><div class="preview">${imps.map(c=>avatarHTML(c.ci,c.hat)).join('')}</div><p>${two?'Die Verräter waren':'Der Verräter war'} ${who}.</p>
-  <div class="panel" style="text-align:left"><p><b>${iWon?'🎉 Du hast gewonnen!':'Diesmal nicht. Nächstes Mal klappt es!'}</b>${G.earned?` Bonus: +${G.earned} ⭐`:''}</p><p class="fine">Deine Sterne: ⭐ ${S.stars} · heute ${minToday()} Rechenminuten</p></div>
+  <div class="panel" style="text-align:left"><p><b>${iWon?'🎉 Du hast gewonnen!':'Diesmal nicht. Nächstes Mal klappt es!'}</b>${G.earned?` Bonus: +${G.earned} ⭐`:''}</p><p class="fine">Deine Sterne: ⭐ ${S.stars} · heute ${minToday()} Rechenminuten</p>${G.chars.some(c=>c.role)?`<p class="fine">Rollen dieser Runde: ${G.chars.filter(c=>c.role).map(c=>`${ROLES[c.role].ic} ${esc(c.player?'Du':c.name)} (${ROLES[c.role].n})`).join(' · ')}</p>`:''}</div>
   <button class="btn go" data-act="play">Nochmal spielen</button><button class="btn" data-act="home">Zum Menü</button></div>`)}
 
 /* ---------- Zeichnen ---------- */
@@ -931,12 +1012,18 @@ function draw(){g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#070b18';g.fillRect
     if(mine){g.fillStyle='#ffd447';g.font=`700 ${TS*.5}px Chakra Petch,sans-serif`;g.fillText('!',s.x,s.y-TS*.75+Math.sin(tnow*5)*3)}
     if(st.special==='lights'&&G.lights){g.strokeStyle='#ff4d5e';g.lineWidth=3;g.beginPath();g.arc(s.x,s.y,TS*.65+Math.sin(tnow*8)*3,0,7);g.stroke()}}
   g.textBaseline='alphabetic';
+  for(const v of VENTS){const s=w2s(v.x+.5,v.y+.5);if(s.x<-TS||s.y<-TS||s.x>VW+TS||s.y>VH+TS)continue;const w=TS*.82;
+    g.fillStyle='#0e1220';g.strokeStyle=p.inVent===v?'#ffd447':'#5d6680';g.lineWidth=p.inVent===v?3:2;rr(g,s.x-w/2,s.y-w*.34,w,w*.68,5);g.fill();g.stroke();
+    g.strokeStyle='#3a4260';g.lineWidth=2;for(let i=1;i<5;i++){const xx=s.x-w/2+i*w/5;g.beginPath();g.moveTo(xx,s.y-w*.26);g.lineTo(xx,s.y+w*.26);g.stroke()}
+    if(canVent(p)&&!p.inVent&&Math.hypot(v.x+.5-p.x,v.y+.5-p.y)<1.2){g.strokeStyle='#ffd447';g.lineWidth=3;rr(g,s.x-w/2-4,s.y-w*.34-4,w+8,w*.68+8,7);g.stroke()}}
   for(const b of G.bodies){const s=w2s(b.x,b.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[b.ci][1],b.hat,{frozen:true})}
   const vis=G.lights&&!p.imp?2.4:(p.imp?VIEW+1:VIEW);
-  const list=G.chars.filter(c=>(c.alive||(c.ghost&&p.ghost)||c.player)&&!c.ejected).sort((a,b)=>a.y-b.y);
-  for(const c of list){if(!c.player&&!p.ghost&&dist(c,p)>vis+.6)continue;const s=w2s(c.x,c.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[c.ci][1],c.hat,{face:c.face,step:c.step,alpha:c.ghost?.45:1});
+  const list=G.chars.filter(c=>(c.alive||(c.ghost&&p.ghost)||c.player)&&!c.ejected&&(!c.inVent||c.player)&&(!(c.invis>0)||c.player||(p.imp&&c.imp)||p.ghost)).sort((a,b)=>a.y-b.y);
+  for(const c of list){if(!c.player&&!p.ghost&&dist(c,p)>vis+.6)continue;const s=w2s(c.x,c.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[c.ci][1],c.hat,{face:c.face,step:c.step,alpha:c.ghost?.45:c.inVent?.25:c.invis>0?.35:1});
+    {const sc=p.role==='detektiv'&&p.scans.find(x=>x.id===c.id),em=(c.shield&&(p.role==='waechter'||c.player))?'🛡️':'';g.font=`${Math.round(TS*.36)}px Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif`;g.textAlign='center';
+     if(em)g.fillText(em,s.x+TS*.5,s.y-TS*.55);if(sc)g.fillText(sc.imp?'❌':'✅',s.x-TS*.5,s.y-TS*.55)}
     g.font=`700 ${Math.round(TS*.32)}px Chakra Petch,sans-serif`;g.textAlign='center';g.fillStyle=p.imp&&c.imp&&!c.player?'#ff8090':'#fff';g.fillText(c.player?c.name:c.name,s.x,s.y-TS*1.05)}
-  if(G.target&&!p.imp&&!G.meeting){const st=stById(G.target);if(!myTask(G.target))G.target=null;else if(Math.hypot(st.x+.5-p.x,st.y+.5-p.y)>1.6){
+  {const st=guideSt();if(st&&!G.meeting&&!p.inVent&&Math.hypot(st.x+.5-p.x,st.y+.5-p.y)>1.6){if(G.gKey!==st.id){G.gKey=st.id;G.gpath=null}
     if(!G.gpath||G.t-(G.gT||0)>.4){G.gpath=bfs(p.x,p.y,st.x,st.y);G.gT=G.t}const n=G.gpath[Math.min(2,G.gpath.length-1)]||{x:st.x+.5,y:st.y+.5};
     const a=Math.atan2(n.y-p.y,n.x-p.x),s=w2s(p.x,p.y),r=TS*1.05+(RM?0:Math.sin(tnow*6)*3);g.save();g.translate(s.x+Math.cos(a)*r,s.y-TS*.15+Math.sin(a)*r);g.rotate(a);
     g.fillStyle='#ffd447';g.strokeStyle='#3a2a00';g.lineWidth=2;g.beginPath();g.moveTo(TS*.34,0);g.lineTo(-TS*.18,-TS*.24);g.lineTo(-TS*.06,0);g.lineTo(-TS*.18,TS*.24);g.closePath();g.fill();g.stroke();g.restore()}}
@@ -954,28 +1041,45 @@ function applyTasksOpen(){const el=$('#tasks'),o=tasksOpen();el.classList.toggle
 ACT.ttoggle=()=>{if(!G||$('#tasks').hidden)return;S.settings.tasksOpen=!tasksOpen();save();applyTasksOpen();sfx('tap')};
 ACT.tsel=id=>{if(!G||G.player.imp)return;G.target=G.target===id?null:id;G.gpath=null;sfx('tap');const st=stById(id);if(G.target)toast(`🧭 Der Pfeil zeigt dir den Weg: ${st.n}`)};
 let tHead='',tBody='';
+function roleInfo(p){if(!p.role)return '';const R=ROLES[p.role];let x='';
+  if(p.role==='detektiv')x=p.scans.length?p.scans.map(s=>{const o=G.chars[s.id];return `${s.imp?'❌':'✅'} ${esc(o.name)}`}).join(' · '):'Noch niemand untersucht.';
+  else if(p.role==='waechter')x=p.shieldUsed?`Schild an ${esc(G.chars[p.shieldOn].name)} vergeben.`:'Schild noch frei.';
+  else if(p.role==='sanitaeter')x=p.thawUsed?'Auftauen schon benutzt.':'Du kannst einmal auftauen.';
+  else if(p.role==='techniker')x='Schächte frei, schnelle Reparatur.';
+  else if(p.role==='tarnkappe')x=p.invis>0?`Unsichtbar: ${Math.ceil(p.invis)} s`:p.invCool>0?`Bereit in ${Math.ceil(p.invCool)} s`:'Bereit.';
+  else if(p.role==='saboteur')x=G.sabCool>0?`Bereit in ${Math.ceil(G.sabCool)} s`:'Reaktor-Alarm bereit.';
+  else x='Schnellere, weitere Frostkanone.';
+  return `<div class="t" style="padding:4px 6px"><span class="ti">${R.ic}</span><span><b>${R.n}:</b> ${x}</span></div>`}
+function guideSt(){const p=G.player;if(G.reactor&&!p.imp&&p.alive)return RST();if(p.imp||!G.target)return null;if(!myTask(G.target)){G.target=null;return null}return stById(G.target)}
 function hud(){if(!G)return;const p=G.player,pct=Math.min(100,Math.round(G.doneTasks/G.totalTasks*100));
-  const h=`<div class="hrow"><span class="role ${p.imp?'imp':'crew'}">${p.imp?'❄️ VERRÄTER':'🧑‍🚀 CREW'}${p.ghost?' 👻':''}</span><div class="tbar"><i style="width:${pct}%"></i><span>Aufgaben der Crew: ${pct} %</span></div><span class="pill">⭐ ${S.stars}</span>${canWhisper()?`<span class="pill gh">👻 ${G.pendingWhisper?'Hinweis bereit':`${Math.min(G.wp||0,WSP_NEED)}/${WSP_NEED}`}</span>`:''}</div>
-  ${G.lights?'<div class="banner">⚠️ Licht aus! Stromkasten ⚡ im Reaktor reparieren</div>':''}`;
+  const h=`<div class="hrow"><span class="role ${p.imp?'imp':'crew'}">${p.imp?'❄️ VERRÄTER':'🧑‍🚀 CREW'}${p.role?` · ${ROLES[p.role].ic} ${ROLES[p.role].n}`:''}${p.ghost?' 👻':''}</span><div class="tbar"><i style="width:${pct}%"></i><span>Aufgaben der Crew: ${pct} %</span></div><span class="pill">⭐ ${S.stars}</span>${canWhisper()?`<span class="pill gh">👻 ${G.pendingWhisper?'Hinweis bereit':`${Math.min(G.wp||0,WSP_NEED)}/${WSP_NEED}`}</span>`:''}</div>
+  ${G.lights?'<div class="banner">⚠️ Licht aus! Stromkasten ⚡ im Reaktor reparieren</div>':''}${G.reactor?`<div class="banner rea">☢️ Reaktor-Alarm! Noch ${Math.ceil(G.reactor.t)} s · ${p.imp?'Die Crew muss ihn kühlen.':'Kühle den Reaktor ⚛️ (dem Pfeil folgen)'}</div>`:''}${p.inVent?'<div class="banner" style="background:#3b4257;animation:none">🕳️ Du bist im Lüftungsschacht. Wähle einen Ausgang.</div>':''}`;
   if(h!==hudC){hudC=h;$('#hudTop').innerHTML=h}
   let head,body;
   if(p.imp){const left=G.chars.filter(c=>c.alive&&!c.imp).length;
     head=`<span>❄️ Auftrag</span><span class="tsum">Noch ${left} in der Crew</span>`;
-    body=`<div class="t">❄️ Friere die Crew ein, ohne gesehen zu werden.</div><div class="t">👀 Noch in der Crew: <b>${left}</b></div><div class="t">💡 «Licht aus» macht die Crew fast blind.</div>`}
+    body=`${roleInfo(p)}<div class="t">❄️ Friere die Crew ein, ohne gesehen zu werden.</div><div class="t">👀 Noch in der Crew: <b>${left}</b></div><div class="t">💡 «Licht aus» macht die Crew fast blind.</div><div class="t">🕳️ Lüftungsschächte bringen dich schnell weg.</div>`}
   else{const done=p.tasks.filter(t=>t.done).length,cur=p.tasks.find(t=>t.id===G.target&&!t.done)||p.tasks.find(t=>!t.done),cs=cur&&stById(cur.id);
     head=`<span>📋 ${done}/${p.tasks.length}</span><span class="pips" aria-hidden="true">${p.tasks.map(t=>`<i class="${t.done?'on':t.prog?'half':''}"></i>`).join('')}</span><span class="tsum">${cs?`${cs.ic} ${esc(cs.n)}`:'Alles erledigt! 🎉'}</span>`;
-    body=`<div class="tl" role="list">${p.tasks.map(t=>{const s=stById(t.id);return t.done?`<div class="t done" role="listitem"><span class="ti">✅</span><span class="tn">${esc(s.n)}</span></div>`:
+    body=`${roleInfo(p)}<div class="tl" role="list">${p.tasks.map(t=>{const s=stById(t.id);return t.done?`<div class="t done" role="listitem"><span class="ti">✅</span><span class="tn">${esc(s.n)}</span></div>`:
       `<button class="t ${G.target===t.id?'sel':''}" role="listitem" data-act="tsel" data-arg="${t.id}" aria-pressed="${G.target===t.id}"><span class="ti">${s.ic}</span><span><span class="tn">${esc(s.n)}</span><br><span class="tr">${rName(roomOfSt(s))}</span></span><span class="tp">${G.target===t.id?'🧭 ':''}${t.prog}/3</span></button>`}).join('')}
       ${G.target?'':'<div class="thint">Tippe auf eine Aufgabe, dann zeigt dir ein Pfeil den Weg.</div>'}</div>`}
   const el=$('#tasks');if(el.hidden){el.hidden=false;el.innerHTML=`<button class="th" data-act="ttoggle" aria-controls="tbody" title="Ein- und ausklappen (Taste T)"></button><div class="tb" id="tbody"><div></div></div>`;tHead=tBody='';applyTasksOpen()}
   if(head!==tHead){tHead=head;el.querySelector('.th').innerHTML=head+'<span class="chev" aria-hidden="true">▾</span>'}
   if(body!==tBody){tBody=body;el.querySelector('.tb>div').innerHTML=body}
-  let a='';if(!G.meeting&&!G.over){const s=nearSt(),b=nearBody();
+  let a='';if(!G.meeting&&!G.over&&p.inVent){a=ventGroup(p.inVent).map(v=>`<button class="ab vent" data-act="ventGo" data-arg="${v.id}"><span>🕳️</span>${rName(v.room)}</button>`).join('')+`<button class="ab use" data-act="ventExit"><span>⬆️</span>Aussteigen</button>`}
+  else if(!G.meeting&&!G.over){const s=nearSt(),b=nearBody();
+    if(p.alive&&!p.imp&&p.role==='detektiv'){const o=nearOther(c=>!p.scans.some(x=>x.id===c.id));if(o)a+=`<button class="ab role" data-act="scan" ${p.scanCool>0?'disabled':''}><span>🔍</span>Untersuchen${p.scanCool>0?`<small>${Math.ceil(p.scanCool)} s</small>`:''}</button>`}
+    if(p.alive&&p.role==='waechter'&&!p.shieldUsed&&nearOther(c=>!c.shield))a+=`<button class="ab role" data-act="shield"><span>🛡️</span>Schützen</button>`;
+    if(p.alive&&p.role==='sanitaeter'&&!p.thawUsed&&b)a+=`<button class="ab role" data-act="thaw"><span>🩹</span>Auftauen</button>`;
+    if(p.alive&&p.role==='tarnkappe')a+=`<button class="ab inv" data-act="invis" ${p.invCool>0||p.invis>0?'disabled':''}><span>🫥</span>Unsichtbar${p.invis>0?`<small>${Math.ceil(p.invis)} s</small>`:p.invCool>0?`<small>${Math.ceil(p.invCool)} s</small>`:''}</button>`;
+    if(p.alive&&p.role==='saboteur')a+=`<button class="ab rea" data-act="reactor" ${G.sabCool>0||G.reactor||G.lights?'disabled':''}><span>☢️</span>Reaktor${G.sabCool>0?`<small>${Math.ceil(G.sabCool)} s</small>`:''}</button>`;
+    if(canVent(p)&&ventAt(p))a+=`<button class="ab vent" data-act="vent"><span>🕳️</span>Schacht</button>`;
     if(b&&!p.ghost)a+=`<button class="ab rep" data-act="report"><span>📢</span>Melden</button>`;
     if(canWhisper()&&(G.wp||0)>=WSP_NEED&&!G.pendingWhisper)a+=`<button class="ab wsp" data-act="whisper"><span>👻</span>Flüstern</button>`;
     if(p.imp&&p.alive){const v=nearVictim();a+=`<button class="ab sab" data-act="sab" ${G.sabCool>0||G.lights?'disabled':''}><span>💡</span>Licht aus${G.sabCool>0?`<small>${Math.ceil(G.sabCool)} s</small>`:''}</button>`;a+=`<button class="ab frz" data-act="freeze" ${!v||p.cool>0?'disabled':''}><span>❄️</span>Einfrieren${p.cool>0?`<small>${Math.ceil(p.cool)} s</small>`:''}</button>`}
     if(s)a+=`<button class="ab ${s.special==='emergency'?'emg':'use'}" data-act="use"><span>${s.ic}</span>${s.special==='emergency'?'Notfall':'Benutzen'}</button>`}
-  if(a!==actC){actC=a;$('#acts').innerHTML=a}}
+  if(a!==actC){actC=a;const el=$('#acts');el.innerHTML=a;el.classList.toggle('many',(a.match(/class="ab /g)||[]).length>3)}}
 const roomOfSt=s=>roomOf(s.x+.5,s.y+.5);
 
 /* ---------- Joystick ---------- */
@@ -996,10 +1100,12 @@ function home(){G=null;$('#hudTop').innerHTML='';const tk=$('#tasks');tk.hidden=
   <label class="rowx" for="gradeSel"><span>📚 Klasse <span class="fine">(Lehrplan 21)</span></span><select id="gradeSel">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <label class="rowx" for="nSel"><span>👥 Figuren</span><select id="nSel">${[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${S.settings.nChars===n?'selected':''}>${n}</option>`).join('')}</select></label>
   <label class="rowx" for="iSel"><span>❄️ Verräter</span><select id="iSel"><option value="1" ${S.settings.nImp===1?'selected':''}>1</option><option value="2" ${S.settings.nImp===2?'selected':''} ${S.settings.nChars<6?'disabled':''}>2 (ab 6 Figuren)</option></select></label>
+  <label class="rowx" for="rolesSel"><span>🎖️ Spezialrollen</span><select id="rolesSel"><option value="1" ${S.settings.roles?'selected':''}>an</option><option value="0" ${S.settings.roles?'':'selected'}>aus</option></select></label>
   <label class="rowx" for="roleSel"><span>🎭 Rolle</span><select id="roleSel"><option value="random" ${S.settings.role==='random'?'selected':''}>Zufall</option><option value="crew" ${S.settings.role==='crew'?'selected':''}>Immer Crew</option><option value="imp" ${S.settings.role==='imp'?'selected':''}>Immer Verräter</option></select></label>
   <button class="btn go" data-act="play">🚀 Spielen</button><div class="row2"><button class="btn" data-act="wardrobe">👕 Garderobe</button><button class="btn" data-act="howto">❓ So geht's</button></div>
   <button class="btn" data-act="parents">Für Eltern</button></div><p class="fine" style="text-align:center"><a href="../" style="color:var(--cyan)">Zahlcraft</a> · <a href="../zahlimon/" style="color:var(--cyan)">Zahlimon</a> · <a href="../info.html" style="color:var(--cyan)">Impressum und Datenschutz</a> · Version ${APP_VERSION}</p></div>`);
   $('#roleSel').addEventListener('change',e=>{S.settings.role=e.target.value;save()});
+  $('#rolesSel').addEventListener('change',e=>{S.settings.roles=e.target.value==='1';save()});
   $('#gradeSel').addEventListener('change',e=>{setGrade(+e.target.value)});
   $('#nSel').addEventListener('change',e=>{S.settings.nChars=+e.target.value;if(S.settings.nChars<6)S.settings.nImp=1;save();home()});
   $('#iSel').addEventListener('change',e=>{S.settings.nImp=+e.target.value;save()})}
@@ -1011,6 +1117,9 @@ ACT.howto=()=>openScreen(`<div class="wrap"><div class="panel"><h2>❓ So geht's
   <p>👥 <b>Mitspieler:</b> Im Menü stellst du 4 bis 12 Figuren und 1 oder 2 Verräter ein.</p>
   <p>📚 <b>Rechnen:</b> Die Aufgaben passen zu deiner Klasse (1. bis 6. Klasse, Lehrplan 21).</p>
   <p>❄️ <b>Verräter:</b> Er friert Leute ein. Findest du jemanden im Eis, tippe auf «Melden». In der Besprechung erzählt jeder, wo er war. Achte darauf, wer schwindelt! Dann stimmt ihr ab.</p>
+  <p>🎖️ <b>Spezialrollen der Crew:</b> 🔍 Detektiv (untersucht, wer Verräter ist), 🛡️ Wächter (schenkt einen Schutzschild), 🩹 Sanitäter (taut Eingefrorene auf), 🔧 Techniker (darf in die Schächte, repariert schneller).</p>
+  <p>😈 <b>Spezialrollen der Verräter:</b> 🫥 Tarnkappe (kurz unsichtbar), ☢️ Saboteur (Reaktor-Alarm), 🧊 Frostmeister (schnellere Frostkanone).</p>
+  <p>🕳️ <b>Lüftungsschächte:</b> In 14 Räumen gibt es Gitter im Boden. Verräter und Techniker können hineinsteigen und in einen verbundenen Raum wechseln. Wer dabei gesehen wird, ist verdächtig!</p>
   <p>👻 <b>Geister-Flüstern:</b> Wirst du eingefroren, rechnest du als Geist weiter. Nach 3 richtigen Antworten flüsterst du der Crew einen Hinweis zu: wo der Verräter zuletzt war oder wer sicher unschuldig ist.</p>
   <p>📹 <b>Tipp:</b> In der Überwachung kannst du nach 2 Rechnungen sehen, wer in den letzten 30 Sekunden wo war.</p>
   <p>😈 <b>Bist du der Verräter:</b> Stell dich neben jemanden, der allein ist, und tippe auf «Einfrieren». Die Frostkanone braucht eine richtige Rechnung. Lass dich nicht erwischen!</p>
@@ -1047,7 +1156,7 @@ function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</
   try{const j=await idbGet();if(j)IDBSAVE=JSON.parse(j)}catch(e){}
   const sv=load();if(sv){S=sv;migrate();save(true);home()}else{nameScreen();try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name)$('#pn').value=zc.name}catch(_){}}
   if(/^https?:/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host))setTimeout(()=>{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('zl_upd')!==m[1]){sessionStorage.setItem('zl_upd',m[1]);save(true);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})},1500)})();
-window.__zl={genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
+window.__zl={genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
 })();
 </script>
 </body>

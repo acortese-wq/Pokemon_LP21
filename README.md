@@ -29,6 +29,11 @@ Neu: **Zahlongus**, ein Rätsel-Spiel auf einem Raumschiff: https://acortese-wq.
 - **Verräter:** Er friert Figuren mit der Frostkanone ❄️ ein (kindgerecht, niemand wird verletzt). Jeder Schuss braucht eine richtige Rechnung. Mit «Licht aus» sieht die Crew fast nichts mehr.
 - **Besprechung:** Wer eine eingefrorene Figur findet, meldet sie. Alle sagen, wo sie waren. Wer schwindelt, kann ertappt werden. Danach wird abgestimmt, und die gewählte Figur fliegt mit der Rettungskapsel zur Erde. So üben die Kinder logisches Denken.
 - **Aufgabenfeld:** Mit einem Tipp (oder Taste T) ein- und ausklappen. Eingeklappt zeigt es nur den Fortschritt und die nächste Aufgabe. Die Einstellung bleibt gespeichert. Tippt man auf eine Aufgabe, zeigt ein gelber Pfeil den Weg dorthin.
+- **Spezialrollen** (im Menü ein- und ausschaltbar):
+  - Crew: 🔍 Detektiv (untersucht eine Figur nach 2 Rechnungen und erzählt das Ergebnis in der Besprechung), 🛡️ Wächter (schenkt einmal einen Schutzschild gegen das Einfrieren), 🩹 Sanitäter (taut einmal eine eingefrorene Figur auf, 3 Rechnungen), 🔧 Techniker (darf in die Lüftungsschächte, repariert Licht und Reaktor mit einer Rechnung).
+  - Verräter: 🫥 Tarnkappe (8 Sekunden unsichtbar), ☢️ Saboteur (Reaktor-Alarm: kühlt die Crew den Reaktor nicht innert 45 Sekunden, gewinnen die Verräter), 🧊 Frostmeister (Frostkanone lädt schneller und reicht weiter).
+  - Die Computer-Figuren nutzen ihre Rollen ebenfalls.
+- **Lüftungsschächte 🕳️:** 14 Schächte in 5 verbundenen Gruppen. Verräter und Techniker steigen hinein und kommen in einem anderen Raum heraus. Wer dabei gesehen wird, wird in der Besprechung beschuldigt.
 - **Geister-Flüstern 👻:** Wer eingefroren wird, rechnet als Geist an jeder Station weiter. Nach 3 richtigen Antworten darf er der Crew einen Hinweis zuflüstern: wo der Verräter zuletzt war oder wer sicher unschuldig ist. Der Hinweis erscheint in der nächsten Besprechung (höchstens einer pro Besprechung), und die Crew berücksichtigt ihn bei der Abstimmung.
 - **Überwachung:** Nach 2 Rechnungen sieht man, wer in den letzten 30 Sekunden in welchem Raum war.
 - **Sterne ⭐** gibt es für richtige Rechnungen, Aufgaben und Siege. Die Garderobe hat 28 Farben (gratis) und 70 Kopfbedeckungen zum Kaufen (Klassiker, Tiere, Essen, Pflanzen, Natur, Sport, Weltall, Legendär).
