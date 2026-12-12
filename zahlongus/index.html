@@ -98,6 +98,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 /* Aufgabe */
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .qtitle{font:700 1.05rem var(--f-head)}
+.qfocus{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:#4a3b05;border:1px solid var(--gold);color:var(--gold);font:700 .78rem var(--f-head)}
 .qtopic{font-size:.75rem;color:var(--ink2);margin-top:2px}
 .qvis svg{max-width:100%;height:auto}
 .entry span{width:clamp(28px,9vw,40px)!important}
@@ -191,7 +192,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pad2=n=>String(n).padStart(2,'0');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP_VERSION='2026-12-04r2';
+const APP_VERSION='2026-12-12s1';
 const KEY='zahlongus_v1';
 let S=null;
 
@@ -599,9 +600,74 @@ daten(g,l){
 };
 function genLP(topic,g,l){const q=L[topic](g,l);q.kind=q.kind||'num';return q}
 
+/* =========================================================
+   Schwächen gezielt üben
+   Jede Aufgabe wird einer Teilfertigkeit zugeordnet, z. B. «Minus über den Hunderter» (112 − 23).
+   Ein Fehler macht die Fertigkeit «schwach». Schwache Fertigkeiten kommen deutlich öfter dran,
+   bis sie 3-mal hintereinander richtig gelöst wurden. Dann gelten sie als gemeistert.
+   ========================================================= */
+const UEB=['ohne','zehner','hunderter','tausender','gross'];
+/* höchste Stelle mit Übertrag (Plus) bzw. Entbündeln (Minus): 0 keine, 1 Einer→Zehner, 2 Zehner→Hunderter … */
+function carryLvl(a,b){let l=0;for(let k=1,p=10;p<=1e9;k++,p*=10){if(a%p+b%p>=p)l=k;if(p>a+b)break}return l}
+function borrowLvl(a,b){let l=0;for(let k=1,p=10;p<=1e9;k++,p*=10){if(a%p<b%p)l=k;if(p>a)break}return l}
+function skillOf(q){const t=String(q.text||'').replace(/[’']/g,'');let m;
+  if((m=t.match(/^(\d+) ([+−·:]) (\d+) = \?$/))){const a=+m[1],op=m[2],b=+m[3];
+    if(op==='+')return 'add:'+UEB[Math.min(4,carryLvl(a,b))];
+    if(op==='−'){const l=borrowLvl(a,b);if(l>=2&&Math.floor(a/10)%10===0&&a%10<b%10)return 'sub:null';return 'sub:'+UEB[Math.min(4,l)]}
+    if(op==='·'){if(a<=10&&b<=10)return 'mal:'+(b===1||b===10?a:b);if(a<=10&&b%10===0&&b<=100||b<=10&&a%10===0&&a<=100)return 'mal:zehner';if(a<100&&b<10||b<100&&a<10)return 'mal:zweistellig';return 'mal:gross'}
+    if(op===':'){if(b<=10&&a<=100&&a%b===0)return 'div:'+b;if(b<=10&&a%10===0&&a<=10000)return 'div:zehner';return 'div:gross'}}
+  if(/Rest \?$/.test(t))return 'div:rest';
+  if((m=t.match(/^Wie oft passt (\d+) in/)))return 'div:'+m[1];
+  if((m=t.match(/^□ · (\d+) = /)))return 'mal:'+m[1];
+  if(/^(\d+ \+ □|□ \+ \d+) = \d+$/.test(t))return 'sub:ergaenzen';
+  if(/^Runde /.test(t))return 'zahl:runden';
+  if(/Hälfte/.test(t))return 'zahl:halb';
+  if(/^Verdopple/.test(t))return 'zahl:dopp';
+  if(/ □ /.test(t)&&q.kind==='choice'&&(q.choices||[]).includes('<')&&!/\//.test(t))return 'zahl:vergleich';
+  if(/^\d+, \d+, \d+/.test(t))return 'zahl:folge';
+  if(/Hunderter|Zehner|Einer|stelle/.test(t)&&q.topic==='zahl')return 'zahl:stellen';
+  if(q.topic==='zeit'&&/Uhr ist es/.test(t))return 'zeit:uhr';
+  if(/^[\d,]+ (km|m|cm|mm|kg|g|t|l|dl|ml) ([\d]+ (m|cm|g|dl|ml) )?= \? /.test(t)||/^\d+ (m|kg|l) = \?/.test(t))return 'masse:umrechnen';
+  return 'thema:'+(q.topic||'mix')}
+const SKILL_LABEL={'add:ohne':'Plus ohne Übergang','add:zehner':'Plus mit Zehnerübergang (z. B. 47 + 8)','add:hunderter':'Plus über den Hunderter (z. B. 87 + 25)','add:tausender':'Plus über den Tausender (z. B. 760 + 480)','add:gross':'Plus mit grossen Zahlen',
+  'sub:ohne':'Minus ohne Übergang','sub:zehner':'Minus mit Zehnerübergang (z. B. 52 − 7)','sub:hunderter':'Minus über den Hunderter (z. B. 112 − 23)','sub:null':'Minus mit Nullen (z. B. 300 − 127)','sub:tausender':'Minus über den Tausender (z. B. 1’210 − 350)','sub:gross':'Minus mit grossen Zahlen','sub:ergaenzen':'Ergänzen (z. B. 46 + □ = 100)',
+  'mal:zehner':'Mal mit Zehnerzahlen (z. B. 4 · 30)','mal:zweistellig':'Mal mit zweistelligen Zahlen (z. B. 23 · 4)','mal:gross':'Mal mit grossen Zahlen',
+  'div:rest':'Geteilt mit Rest','div:zehner':'Geteilt mit Zehnerzahlen (z. B. 240 : 6)','div:gross':'Geteilt mit grossen Zahlen',
+  'zahl:runden':'Runden','zahl:halb':'Halbieren','zahl:dopp':'Verdoppeln','zahl:vergleich':'Zahlen vergleichen (<, =, >)','zahl:folge':'Zahlenfolgen','zahl:stellen':'Stellenwerte (H, Z, E)','zeit:uhr':'Uhr lesen','masse:umrechnen':'Masse umrechnen (m, cm, kg, g …)'};
+function skillLabel(k){if(SKILL_LABEL[k])return SKILL_LABEL[k];let m;if((m=k.match(/^mal:(\d+)$/)))return `${m[1]}er-Reihe (Einmaleins)`;if((m=k.match(/^div:(\d+)$/)))return `Geteilt durch ${m[1]}`;if((m=k.match(/^thema:(\w+)$/)))return TOP[m[1]]?TOP[m[1]].n:'Gemischte Aufgaben';return k}
+const skillTopic=k=>{const [a,b]=k.split(':');return a==='thema'?b:a==='masse'?'masse':a==='zeit'?'zeit':a};
+const MAXN=[20,100,1000,10000,1000000,10000000];
+/* Aufgabe genau für eine Teilfertigkeit bauen */
+function skillQ(k,g){const [kind,sub]=k.split(':'),mx=MAXN[g-1];
+  if((kind==='add'||kind==='sub')&&sub!=='ergaenzen'){const want=k;
+    for(let i=0;i<400;i++){const big=Math.random()<.5;let a=R(2,mx-1),b=R(1,big?mx/2:Math.min(mx/2,Math.max(9,Math.floor(mx/10))));
+      if(kind==='add'){if(a+b>mx)continue;const q={text:`${fN(a)} + ${fN(b)} = ?`};if(skillOf(q)!==want)continue;return {text:q.text,ans:a+b,hint:a+b<=1000?hintAdd(a,b):`Stelle für Stelle: ${chainHint(a,b,'+')}`,aid:a+b<=1000?LA(a,b):null}}
+      else{if(b>=a)continue;const q={text:`${fN(a)} − ${fN(b)} = ?`};if(skillOf(q)!==want)continue;return {text:q.text,ans:a-b,hint:a<=1000?hintSub(a,b):`Stelle für Stelle: ${chainHint(a,b,'−')}`,aid:a<=1000?LS(a,b):null}}}
+    return null}
+  if(kind==='mal'&&/^\d+$/.test(sub)){const b=+sub,f=R(1,10);return Math.random()<.25?{text:`□ · ${b} = ${f*b}`,ans:f,hint:`${f} · ${b} = ${f*b}`,aid:{t:'dots',r:f,c:b}}:{text:`${f} · ${b} = ?`,ans:f*b,hint:hintMal(f,b),aid:{t:'dots',r:f,c:b}}}
+  if(kind==='div'&&/^\d+$/.test(sub)){const d=+sub,q=R(1,10);return {text:`${d*q} : ${d} = ?`,ans:q,hint:`Welche Zahl mal ${d} gibt ${d*q}?  ${q} · ${d} = ${d*q}`,aid:{t:'share',n:d*q,d}}}
+  if(k==='mal:zehner'){const a=R(2,9),b=R(2,9)*10;return {text:`${a} · ${b} = ?`,ans:a*b,hint:`${a} · ${b/10} = ${a*b/10}, also ${a} · ${b} = ${a*b}`}}
+  if(k==='mal:zweistellig'){let a=R(12,49);if(a%10===0)a++;const b=R(3,9);return {text:`${a} · ${b} = ?`,ans:a*b,hint:`${Math.floor(a/10)*10} · ${b} = ${Math.floor(a/10)*10*b} und ${a%10} · ${b} = ${a%10*b} → ${a*b}`}}
+  if(k==='div:rest'){const d=R(3,9),q=R(3,9),r=R(1,d-1);return {text:`${d*q+r} : ${d} = ${q} Rest ?`,ans:r,hint:`${q} · ${d} = ${d*q}. Bis ${d*q+r} fehlen noch ${r}.`}}
+  if(k==='div:zehner'){const d=R(3,9),q=R(4,9)*10;return {text:`${d*q} : ${d} = ?`,ans:q,hint:`${d*q/10} : ${d} = ${q/10}, dann eine Null anhängen → ${q}`}}
+  if(k==='zahl:halb'){const a=R(3,g<=2?50:g===3?500:5000)*2;return {text:`Wie viel ist die Hälfte von ${fN(a)}?`,ans:a/2,hint:a<=100?halbHint(a):`${fN(a)} : 2 = ${fN(a/2)}`}}
+  if(k==='zahl:dopp'){const a=R(6,g<=2?50:g===3?450:4500);return {text:`Verdopple ${fN(a)}.`,ans:2*a,hint:`${fN(a)} + ${fN(a)} = ${fN(2*a)}`,aid:2*a<=1000?LA(a,a):null}}
+  if(k==='zeit:uhr'){const h=R(1,12),m=g<=1?0:g===2?P([0,15,30,45]):R(0,11)*5;return {text:'Wie viel Uhr ist es?',kind:'choice',ans:fmtT(h,m),choices:opts(fmtT(h,m),[fmtT(h,(m+30)%60),fmtT(h%12+1,m),fmtT(h,(m+15)%60),fmtT(h,(m+5)%60)]),hint:`Kurzer Zeiger: Stunde, langer Zeiger: Minuten → ${fmtT(h,m)}`,vis:clockSVG(h,m)}}
+  /* alles andere: passende Aufgabe aus dem Thema heraussuchen */
+  const t=skillTopic(k);if(!TOP[t]||!topicsFor(g).includes(t))return null;
+  for(let i=0;i<120;i++){const q=genLP(t,g,R(1,3));q.topic=t;if(skillOf(q)===k)return q}return null}
+function skState(k){return S.skills[k]=S.skills[k]||{r:0,f:0,w:0,run:0,weak:false,pin:false,ex:[],was:false}}
+/* nach jeder Antwort: Fertigkeit nachführen */
+function trackSkill(q,ok,given,secs){const k=q.skill||skillOf(q),s=skState(k);
+  if(ok){s.r++;s.run++;if(secs<=30)s.w=Math.max(0,s.w-1);
+    if(s.weak&&!s.pin&&s.run>=3&&s.w===0){s.weak=false;S.stars+=3;setTimeout(()=>toast(`🏅 Super! «${skillLabel(k)}» kannst du jetzt! +3 ⭐`),1100)}}
+  else{s.f++;s.run=0;s.w=Math.min(6,s.w+2);if(!s.weak){s.weak=true;s.was=true}s.ex.unshift({t:q.text,a:q.ans,g:given});if(s.ex.length>3)s.ex.length=3}}
+const weakSkills=()=>Object.entries(S.skills||{}).filter(([k,v])=>v.weak||v.pin);
+const weightedPick=list=>{const tot=list.reduce((a,[,v])=>a+(v.w+1)*(v.pin?2:1),0);let r=Math.random()*tot;for(const it of list){r-=(it[1].w+1)*(it[1].pin?2:1);if(r<=0)return it}return list[0]};
+
 /* ---------- Profil speichern ---------- */
 const DEFSET={sound:true,fix:{},role:'random',tasksOpen:null,nChars:8,nImp:1,roles:true};
-function fresh(name){return {v:1,name,grade:3,stars:0,color:0,hat:'',owned:{'':1},stats:{},retry:{},log:[],days:{},time:{},games:0,wins:0,impGames:0,impWins:0,tasks:0,caught:0,settings:{...DEFSET,fix:{}},flags:{},savedAt:0}}
+function fresh(name){return {v:1,name,grade:3,skills:{},stars:0,color:0,hat:'',owned:{'':1},stats:{},retry:{},log:[],days:{},time:{},games:0,wins:0,impGames:0,impWins:0,tasks:0,caught:0,settings:{...DEFSET,fix:{}},flags:{},savedAt:0}}
 /* Spielstand: Neue Versionen ergänzen nur fehlende Felder. Nichts Vorhandenes wird gelöscht oder überschrieben. */
 function migrate(){const d=fresh(S.name);for(const k in d)if(S[k]===undefined||S[k]===null&&d[k]!==null)S[k]=d[k];
   S.settings={...DEFSET,...S.settings};S.settings.fix=S.settings.fix||{};S.owned={'':1,...S.owned};
@@ -631,10 +697,13 @@ const getStufe=(t,g)=>+(S.settings.fix[t]||stat(skey(t,g)).s);
 function pickTopic(topic,g){const av=topicsFor(g);if(topic!=='mix'&&av.includes(topic))return topic;
   const same=topic!=='mix'&&TOP[topic]?av.filter(x=>TOP[x].b===TOP[topic].b):[];return P(same.length?same:av)}
 function nextQ(topic,delta){const g=S.grade||3,t=pickTopic(topic,g),k=skey(t,g);const rq=S.retry[k];if(rq&&rq.length&&Math.random()<.35)return {...rq.shift(),again:true};
+  /* Schwächen: an passenden Stationen in fast der Hälfte der Fälle, sonst gelegentlich überall */
+  const weak=weakSkills().filter(([sk])=>topicsFor(g).includes(skillTopic(sk)));if(weak.length){const same=weak.filter(([sk])=>topic==='mix'||skillTopic(sk)===t),pool=same.length?same:weak,chance=same.length?.45:.2;
+    if(Math.random()<chance){const [sk]=weightedPick(pool);const q=skillQ(sk,g);if(q){q.topic=TOP[skillTopic(sk)]?skillTopic(sk):t;q.kind=q.kind||'num';q.sk=skey(q.topic,g);q.skill=sk;q.focus=sk;return q}}}
   let q;try{q=genLP(t,g,clamp(getStufe(t,g)+(delta||0),1,3))}catch(e){q=genLP('add',g,1)}q.topic=t;q.sk=k;return q}
-function record(q,ok,given){const st=stat(q.sk||q.topic),fixed=!!S.settings.fix[q.topic],dk=dayKey();S.days[dk]=S.days[dk]||[0,0];
+function record(q,ok,given,secs){trackSkill(q,ok,given,secs||0);const st=stat(q.sk||q.topic),fixed=!!S.settings.fix[q.topic],dk=dayKey();S.days[dk]=S.days[dk]||[0,0];
   if(ok){st.r++;st.run++;st.miss=0;S.days[dk][0]++;if(st.run>=5&&st.s<3&&!fixed){st.s++;st.run=0;setTimeout(()=>toast('Du wirst immer besser! Die Aufgaben werden etwas schwieriger.'),900)}}
-  else{st.f++;st.run=0;st.miss++;S.days[dk][1]++;if(st.miss>=3&&st.s>1&&!fixed){st.s--;st.miss=0}const arr=S.retry[q.sk||q.topic]=S.retry[q.sk||q.topic]||[];if(!arr.some(x=>x.text===q.text)){arr.push({text:q.text,ans:q.ans,kind:q.kind,choices:q.choices,hint:q.hint,vis:q.vis,aid:q.aid,topic:q.topic,sk:q.sk});if(arr.length>8)arr.shift()}
+  else{st.f++;st.run=0;st.miss++;S.days[dk][1]++;if(st.miss>=3&&st.s>1&&!fixed){st.s--;st.miss=0}const arr=S.retry[q.sk||q.topic]=S.retry[q.sk||q.topic]||[];if(!arr.some(x=>x.text===q.text)){arr.push({text:q.text,ans:q.ans,kind:q.kind,choices:q.choices,hint:q.hint,vis:q.vis,aid:q.aid,topic:q.topic,sk:q.sk,skill:q.skill});if(arr.length>8)arr.shift()}
     S.log.unshift({t:q.text,a:q.ans,g:given});if(S.log.length>30)S.log.length=30}
   const ks=Object.keys(S.days).sort();while(ks.length>30)delete S.days[ks.shift()];save()}
 
@@ -655,10 +724,10 @@ function closeScreen(){screenEl.hidden=true;screenEl.innerHTML=''}
 
 /* ---------- Rechenaufgaben-Tafel ---------- */
 let Q=null,combo=0;
-function ask(q,o){q.kind=q.kind||'num';Q={q,o:o||{},input:'',tip:false,t0:Date.now(),blitzT:(q.text.length>30||q.vis)?20:10};renderQ()}
+function ask(q,o){toastEl.hidden=true;q.kind=q.kind||'num';Q={q,o:o||{},input:'',tip:false,t0:Date.now(),blitzT:(q.text.length>30||q.vis)?20:10};renderQ()}
 function renderQ(){const q=Q.q,o=Q.o,long=q.text.length>22;
   openModal(`<div class="qhead"><span class="qtitle">${esc(o.title||'Rechne!')}</span>${q.aid&&!Q.tip?'<button class="tipb" data-act="qtip">💡 Tipp</button>':''}</div>
-  ${q.topic&&TOP[q.topic]?`<div class="qtopic">${BER[TOP[q.topic].b].c} · ${esc(TOP[q.topic].n)} · ${S.grade}. Klasse</div>`:''}
+  ${q.topic&&TOP[q.topic]?`<div class="qtopic">${BER[TOP[q.topic].b].c} · ${esc(TOP[q.topic].n)} · ${S.grade}. Klasse</div>`:''}${q.focus?`<div class="qfocus">🎯 Übung: ${esc(skillLabel(q.focus))}</div>`:''}
   ${o.steps?`<div class="steps">${Array.from({length:o.steps[1]},(_,i)=>`<i class="${i<o.steps[0]?'on':''}"></i>`).join('')}</div>`:''}
   ${Q.tip?aidHTML(q.aid,false):`<div class="blitzw"><span class="blitzl">⚡ Blitz</span><div class="blitz"><i style="animation-duration:${Q.blitzT}s"></i></div></div>`}
   ${q.vis?`<div class="qvis">${q.vis}</div>`:''}<p class="qt ${long?'long':''}">${esc(q.text)}</p>
@@ -672,7 +741,7 @@ ACT.qok=()=>{if(!Q||Q.fb)return;if(!Q.input){toast('Tippe zuerst deine Antwort e
 ACT.qch=v=>{if(Q&&!Q.fb)qAnswer(v)};
 ACT.qtip=()=>{if(Q&&Q.q.aid){Q.tip=true;renderQ()}};
 ACT.qcancel=()=>{const o=Q&&Q.o;closeModal();o&&o.onCancel&&o.onCancel()};
-function qAnswer(v){const q=Q.q,o=Q.o,ok=q.kind==='choice'?v===q.ans:parseInt(v,10)===q.ans,secs=(Date.now()-Q.t0)/1000;addTime(Math.min(60,secs));record(q,ok,v);
+function qAnswer(v){const q=Q.q,o=Q.o,ok=q.kind==='choice'?v===q.ans:parseInt(v,10)===q.ans,secs=(Date.now()-Q.t0)/1000;addTime(Math.min(60,secs));record(q,ok,v,secs);
   if(ok){const fast=!Q.tip&&secs<=Q.blitzT;combo++;S.stars++;sfx('ok');ghostCharge();save();const el=$('.qt'),r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0};closeModal();floatAt(fast?'⚡ Blitz! +1 ⭐':'Richtig! +1 ⭐',r.left+r.width/2,r.top);o.onOk&&o.onOk(fast)}
   else{combo=0;sfx('bad');const pnl=$('.panel');if(pnl){pnl.classList.remove('shake');void pnl.offsetWidth;pnl.classList.add('shake')}Q.fb=true;Q.wt=Date.now();
     setTimeout(()=>{if(!Q)return;openModal(`<p class="fbh">Nicht ganz!</p><p style="font-weight:700">${esc(q.text)}</p>${q.vis?`<div class="qvis">${q.vis}</div>`:''}${aidHTML(q.aid,true)}<p>Deine Antwort: <b>${esc(v)}</b><br>Richtig ist: <span class="bigans">${esc(String(q.ans))}</span></p><p class="hint">💡 ${hintHTML(q.hint)}</p><button class="btn go" data-act="qfb">Verstanden</button>`)},420)}}
@@ -1119,7 +1188,7 @@ requestAnimationFrame(loop);
 function home(){G=null;$('#hudTop').innerHTML='';const tk=$('#tasks');tk.hidden=true;tk.innerHTML='';$('#acts').innerHTML='';hudC=actC='';
   openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</h1><p class="sub">Rechnen · Rätseln · Verräter finden</p>
   <div class="preview">${avatarHTML(S.color,S.hat).replace('width="40" height="40"','width="110" height="110"')}</div>
-  <div class="panel"><p style="margin:0">Hallo <b>${esc(S.name)}</b>! ⭐ ${S.stars} Sterne · heute ${minToday()} Rechenminuten <span class="fine">(zählen auch für Zahlcraft)</span></p>
+  <div class="panel">${weakSkills().length?`<p class="qfocus" style="margin:0 0 8px">🎯 Wird gerade öfter geübt: ${weakSkills().slice(0,3).map(([k])=>esc(skillLabel(k))).join(' · ')}</p>`:''}<p style="margin:0">Hallo <b>${esc(S.name)}</b>! ⭐ ${S.stars} Sterne · heute ${minToday()} Rechenminuten <span class="fine">(zählen auch für Zahlcraft)</span></p>
   <label class="rowx" for="gradeSel"><span>📚 Klasse <span class="fine">(Lehrplan 21)</span></span><select id="gradeSel">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <label class="rowx" for="nSel"><span>👥 Figuren</span><select id="nSel">${[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${S.settings.nChars===n?'selected':''}>${n}</option>`).join('')}</select></label>
   <label class="rowx" for="iSel"><span>❄️ Verräter</span><select id="iSel"><option value="1" ${S.settings.nImp===1?'selected':''}>1</option><option value="2" ${S.settings.nImp===2?'selected':''} ${S.settings.nChars<6?'disabled':''}>2 (ab 6 Figuren)</option></select></label>
@@ -1159,6 +1228,14 @@ ACT.setHat=e=>{e=e||'';const h=HATS.find(x=>x[0]===e);if(!S.owned[e]){if(S.stars
 function exportCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){return ''}}
 ACT.copyCode=()=>{const ta=$('#exportCode');const fb=()=>{ta.focus();ta.select();toast('Code markiert. Jetzt kopieren.')};try{navigator.clipboard.writeText(ta.value).then(()=>toast('Code kopiert.'),fb)}catch(e){fb()}};
 ACT.importCode=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#importCode').value.trim()))));if(!validSave(o))throw 0;S=o;migrate();save(true);toast(`Spielstand von ${S.name} geladen.`);home()}catch(e){toast('Dieser Code funktioniert nicht.')}};
+function pinChoices(){const g=S.grade,c=[];
+  c.push('add:ohne','add:zehner','sub:ohne','sub:zehner','sub:ergaenzen');
+  if(g>=2)c.push(...[2,5,10,3,4].map(n=>'mal:'+n),...[2,5,10].map(n=>'div:'+n),'zahl:dopp','zahl:halb');
+  if(g>=3)c.push('add:hunderter','sub:hunderter','sub:null',...[6,7,8,9].map(n=>'mal:'+n),...[3,4,6,7,8,9].map(n=>'div:'+n),'zahl:runden','zahl:stellen','zeit:uhr','masse:umrechnen');
+  if(g>=4)c.push('add:tausender','sub:tausender','mal:zehner','mal:zweistellig','div:zehner','div:rest');
+  for(const t of topicsFor(g))c.push('thema:'+t);
+  return [...new Set(c)].filter(k=>!(S.skills[k]&&S.skills[k].pin))}
+ACT.skPin=k=>{const s=skState(k);if(s.pin){s.pin=false;if(s.w===0)s.weak=false}else{s.pin=true;s.weak=true}save();const y=screenEl.scrollTop;ACT.parents();screenEl.scrollTop=y};
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 ACT.parents=()=>{const d=S.days[dayKey()]||[0,0];openScreen(`<div class="wrap"><div class="panel"><h2>Für Eltern</h2>
   <div class="kpis"><div><b>${minToday()}</b><span>Rechenminuten heute</span></div><div><b>${d[0]+d[1]}</b><span>Aufgaben heute (${pct(d[0],d[0]+d[1])} richtig)</span></div><div><b>${S.games}</b><span>Runden (${S.wins} gewonnen)</span></div></div>
@@ -1166,6 +1243,11 @@ ACT.parents=()=>{const d=S.days[dayKey()]||[0,0];openScreen(`<div class="wrap"><
   <label class="rowx" for="pGrade"><span><b>Klasse des Kindes</b></span><select id="pGrade">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <h3>Lehrplan 21 Mathematik: ${S.grade}. Klasse</h3><p class="fine">Die Aufgaben folgen den drei Kompetenzbereichen des Lehrplans 21 (Zyklus ${S.grade<=2?1:2}). Jedes Thema passt sich in 3 Stufen an. «fix» hält eine Stufe fest.</p>
   ${Object.entries(BER).map(([b,B])=>`<h4 class="hcat">${B.c} ${B.n}</h4><table class="tbl"><thead><tr><th>Thema</th><th>Stufe</th><th>✓</th><th>✗</th></tr></thead><tbody>${topicsFor(S.grade).filter(t=>TOP[t].b===b).map(t=>{const k=skey(t,S.grade),st=S.stats[k]||{r:0,f:0,s:1},fx=S.settings.fix[t]||'';return `<tr><td>${TOP[t].n}</td><td><select class="fixsel" data-topic="${t}"><option value="" ${!fx?'selected':''}>Auto (${st.s})</option>${[1,2,3].map(v=>`<option value="${v}" ${String(fx)===String(v)?'selected':''}>fix ${v}</option>`).join('')}</select></td><td>${st.r}</td><td>${st.f}</td></tr>`}).join('')}</tbody></table>`).join('')}
+  <h3>🎯 Schwächen gezielt üben</h3><p class="fine">Jede Aufgabe gehört zu einer Teilfertigkeit. Nach einem Fehler kommt diese Fertigkeit deutlich öfter dran, bis sie 3-mal hintereinander richtig gelöst wurde. Mit 📌 legen Sie selbst fest, was öfter geübt werden soll.</p>
+  ${(()=>{const W=weakSkills().sort((a,b)=>b[1].w-a[1].w),M=Object.entries(S.skills||{}).filter(([k,v])=>v.was&&!v.weak&&!v.pin);
+    return (W.length?W.map(([k,v])=>`<div class="rowx"><span><b>${esc(skillLabel(k))}</b>${v.pin?' 📌':''}<br><span class="fine" style="margin:0">✓ ${v.r} · ✗ ${v.f}${v.ex[0]?` · zuletzt: ${esc(v.ex[0].t)} → ${esc(v.ex[0].g)} statt <b>${esc(String(v.ex[0].a))}</b>`:''}</span></span><button class="tipb" data-act="skPin" data-arg="${k}">${v.pin?'Lösen':'📌'}</button></div>`).join(''):'<p class="fine">Im Moment gibt es keine Schwächen. 👍</p>')+
+    (M.length?`<p class="fine" style="margin-top:8px">🏅 Gemeistert: ${M.map(([k])=>esc(skillLabel(k))).join(' · ')}</p>`:'')})()}
+  <label class="rowx" for="skAdd"><span>📌 Selbst festlegen</span><select id="skAdd"><option value="">Fertigkeit wählen …</option>${pinChoices().map(k=>`<option value="${k}">${esc(skillLabel(k))}</option>`).join('')}</select></label>
   <h3>Zuletzt falsch gelöst</h3>${S.log.length?S.log.slice(0,10).map(l=>`<div class="rowx"><span>${esc(l.t)}</span><span>${esc(l.g)} → <b>${esc(String(l.a))}</b></span></div>`).join(''):'<p class="fine">Noch keine Fehler.</p>'}
   <h3>Spielstand übertragen oder sichern</h3><p class="fine">Mit diesem Code lässt sich der Spielstand auf ein anderes Gerät oder vom Browser in die Home-Bildschirm-App übertragen.</p>
   <textarea id="exportCode" class="inp" readonly rows="3" style="font-size:.7rem">${exportCode()}</textarea><button class="btn" data-act="copyCode">Code kopieren</button>
@@ -1173,6 +1255,7 @@ ACT.parents=()=>{const d=S.days[dayKey()]||[0,0];openScreen(`<div class="wrap"><
   <label class="rowx" for="optSound"><span>Töne</span><input type="checkbox" id="optSound" ${S.settings.sound?'checked':''}></label>
   <button class="btn go" data-act="home">Zurück</button></div></div>`);
   screenEl.querySelectorAll('.fixsel').forEach(s=>s.addEventListener('change',e=>{const t=e.target.dataset.topic,v=e.target.value;if(v){S.settings.fix[t]=+v;stat(skey(t,S.grade)).s=+v}else delete S.settings.fix[t];save()}));
+  $('#skAdd').addEventListener('change',e=>{const k=e.target.value;if(!k)return;const s=skState(k);s.pin=true;s.weak=true;save();const y=screenEl.scrollTop;ACT.parents();screenEl.scrollTop=y;toast(`📌 «${skillLabel(k)}» wird jetzt öfter geübt.`)});
   $('#pGrade').addEventListener('change',e=>{setGrade(+e.target.value);const y=screenEl.scrollTop;ACT.parents();screenEl.scrollTop=y});$('#optSound').addEventListener('change',e=>{S.settings.sound=e.target.checked;save()})};
 function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</h1><p class="sub">Rechnen · Rätseln · Verräter finden</p><div class="panel"><form id="nf"><label for="pn" class="fine">Wie heisst du?</label><input id="pn" class="inp" maxlength="12" autocomplete="off" placeholder="Dein Vorname"><label for="pg" class="fine" style="display:block;margin-top:10px">In welche Klasse gehst du?</label><select id="pg" class="inp">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select><button class="btn go" type="submit">Los geht's</button></form></div></div>`);
   $('#nf').addEventListener('submit',e=>{e.preventDefault();unlockAudio();const n=$('#pn').value.trim();if(!n)return toast('Bitte schreib zuerst deinen Namen.');let name=n;try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name&&!n)name=zc.name}catch(_){}S=fresh(name);S.grade=+$('#pg').value||3;S.color=R(0,COLORS.length-1);save();home()})}
@@ -1180,7 +1263,7 @@ function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</
   try{const j=await idbGet();if(j)IDBSAVE=JSON.parse(j)}catch(e){}
   const sv=load();if(sv){S=sv;migrate();save(true);home()}else{nameScreen();try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name)$('#pn').value=zc.name}catch(_){}}
   if(/^https?:/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host))setTimeout(()=>{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('zl_upd')!==m[1]){sessionStorage.setItem('zl_upd',m[1]);save(true);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})},1500)})();
-window.__zl={genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
+window.__zl={record,skillOf,skillQ,skillLabel,weakSkills,genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
 })();
 </script>
 </body>

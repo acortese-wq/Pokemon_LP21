@@ -70,6 +70,12 @@ Neu: **Zahlongus**, ein Rätsel-Spiel auf einem Raumschiff: https://acortese-wq.
 - Eine **Serie** für Tage in Folge mit erreichtem Ziel.
 - **Gesunde Grenzen:** Es gibt keine endlosen Belohnungsschleifen. Eltern können eine **Spielzeit-Grenze** festlegen. Danach erscheint ein freundlicher «Feierabend»-Bildschirm mit einer Vorschau auf das nächste Ziel.
 
+## Schwächen gezielt üben (Zahlongus)
+- Jede Aufgabe wird automatisch einer **Teilfertigkeit** zugeordnet, zum Beispiel «Minus über den Hunderter» (112 − 23), «Minus mit Nullen» (300 − 127), «Plus mit Zehnerübergang», «7er-Reihe», «Geteilt mit Rest», «Runden» oder «Uhr lesen».
+- Nach einem Fehler kommt diese Fertigkeit deutlich öfter dran: an passenden Stationen in knapp der Hälfte der Aufgaben, an anderen Stationen in etwa jeder fünften. In der Aufgabe steht dann «🎯 Übung: …».
+- Nach **3 richtigen Antworten hintereinander** gilt die Fertigkeit als gemeistert (🏅, +3 Sterne) und kommt wieder normal oft.
+- Im Elternbereich stehen die aktuellen Schwächen mit Beispiel und die gemeisterten Fertigkeiten. Mit 📌 legen Eltern selbst fest, was öfter geübt werden soll.
+
 ## Lernspiel-Grundsätze
 - Die Aufgaben sind Teil des Spielablaufs: Ohne Rechnen gibt es keine Erze.
 - Die Schwierigkeit passt sich pro Thema an (3 Stufen).
