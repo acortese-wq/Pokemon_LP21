@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .ab.use{background:#1d6fb8}.ab.rep{background:#c2410c}.ab.frz{background:#2a8fb3}.ab.sab{background:#7b2cbf}.ab.emg{background:#b8233a}
 .ab:disabled{opacity:.4}
 .ab small{font:700 .72rem var(--f-body)}
+#modal{z-index:45!important}
 #modal,#screen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(3,6,15,.72);overflow:auto}
 #screen{z-index:40;background:radial-gradient(ellipse at 50% 20%,#1a2350,#070b18 70%);align-items:flex-start}
 .panel{width:min(500px,100%);margin:auto;background:var(--panel);border:2px solid var(--line);border-radius:16px;box-shadow:0 0 0 4px #0b1024,0 12px 40px rgba(0,0,0,.6);padding:16px;max-height:100%;overflow:auto}
@@ -159,6 +160,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .hats{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .hb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:#fff;font-weight:700;font-size:.8rem}
 .hb .e{font-family:var(--f-emoji);font-size:1.8rem;line-height:1.1;min-height:2rem}
+.hb .e img{width:60px;height:60px}.hb.lock .e img{opacity:.9}
+.pill.turbo{pointer-events:auto;cursor:pointer;background:#7a5a00;border-color:#ffd447;color:#fff}.pill.turbo.on{background:#b45309;animation:pulse 1s ease-in-out infinite}.pill.turbo:disabled{opacity:.5}
 .hb.on{border-color:var(--gold);background:#4a3b05}.hb.lock{opacity:.6}.hb.can{opacity:1;border-color:#5cf09a;border-style:dashed}
 .tbl th:first-child{width:52%}.tbl th:nth-child(2){width:28%}.tbl td{overflow:hidden;text-overflow:ellipsis}
 .hcat{font:700 .9rem var(--f-head);color:var(--ink2);margin:12px 0 6px}
@@ -192,7 +195,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pad2=n=>String(n).padStart(2,'0');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP_VERSION='2026-12-12s1';
+const APP_VERSION='2026-12-12s2';
 const KEY='zahlongus_v1';
 let S=null;
 
@@ -667,12 +670,12 @@ const weightedPick=list=>{const tot=list.reduce((a,[,v])=>a+(v.w+1)*(v.pin?2:1),
 
 /* ---------- Profil speichern ---------- */
 const DEFSET={sound:true,fix:{},role:'random',tasksOpen:null,nChars:8,nImp:1,roles:true};
-function fresh(name){return {v:1,name,grade:3,skills:{},stars:0,color:0,hat:'',owned:{'':1},stats:{},retry:{},log:[],days:{},time:{},games:0,wins:0,impGames:0,impWins:0,tasks:0,caught:0,settings:{...DEFSET,fix:{}},flags:{},savedAt:0}}
+function fresh(name){return {v:1,name,grade:3,skills:{},items:{b:'',k:'',a:'',p:''},own2:{},stars:0,color:0,hat:'',owned:{'':1},stats:{},retry:{},log:[],days:{},time:{},games:0,wins:0,impGames:0,impWins:0,tasks:0,caught:0,settings:{...DEFSET,fix:{}},flags:{},savedAt:0}}
 /* Spielstand: Neue Versionen ergänzen nur fehlende Felder. Nichts Vorhandenes wird gelöscht oder überschrieben. */
 function migrate(){const d=fresh(S.name);for(const k in d)if(S[k]===undefined||S[k]===null&&d[k]!==null)S[k]=d[k];
   S.settings={...DEFSET,...S.settings};S.settings.fix=S.settings.fix||{};S.owned={'':1,...S.owned};
   for(const k of ['stars','games','wins','impGames','impWins','tasks','caught'])S[k]=Math.max(0,+S[k]||0);
-  if(!(S.color>=0&&S.color<COLORS.length))S.color=0;if(!(S.grade>=1&&S.grade<=6))S.grade=3;S.settings.nChars=clamp(+S.settings.nChars||8,4,12);S.settings.nImp=S.settings.nImp==2?2:1;if(typeof S.hat!=='string')S.hat=''}
+  if(!(S.color>=0&&S.color<COLORS.length))S.color=0;if(!(S.grade>=1&&S.grade<=6))S.grade=3;S.settings.nChars=clamp(+S.settings.nChars||8,4,12);S.settings.nImp=S.settings.nImp==2?2:1;if(typeof S.hat!=='string')S.hat='';S.items={b:'',k:'',a:'',p:'',...S.items};S.own2=S.own2||{}}
 /* Dreifach gesichert: Browser-Speicher, Sicherungskopie und IndexedDB. Beim Laden gewinnt der neueste Stand. */
 let IDBSAVE=null,idbT=0;
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('zahlongus',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -747,7 +750,7 @@ function qAnswer(v){const q=Q.q,o=Q.o,ok=q.kind==='choice'?v===q.ans:parseInt(v,
     setTimeout(()=>{if(!Q)return;openModal(`<p class="fbh">Nicht ganz!</p><p style="font-weight:700">${esc(q.text)}</p>${q.vis?`<div class="qvis">${q.vis}</div>`:''}${aidHTML(q.aid,true)}<p>Deine Antwort: <b>${esc(v)}</b><br>Richtig ist: <span class="bigans">${esc(String(q.ans))}</span></p><p class="hint">💡 ${hintHTML(q.hint)}</p><button class="btn go" data-act="qfb">Verstanden</button>`)},420)}}
 ACT.qfb=()=>{if(!Q)return;const o=Q.o;addTime(Math.min(30,(Date.now()-Q.wt)/1000));closeModal();o.onFail&&o.onFail()};
 document.addEventListener('keydown',e=>{if(Q&&!Q.fb&&Q.q.kind!=='choice'){if(/^[0-9]$/.test(e.key))ACT.qk(e.key);else if(e.key==='Backspace')ACT.qdel();else if(e.key==='Enter')ACT.qok();return}if(Q&&Q.fb&&e.key==='Enter'){ACT.qfb();return}
-  if(!G||!modal.hidden||!screenEl.hidden)return;const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')keys.L=1;if(k==='d'||k==='arrowright')keys.R=1;if(k==='w'||k==='arrowup')keys.U=1;if(k==='s'||k==='arrowdown')keys.D=1;if(k==='e'||k===' ')doUse();if(k==='t')ACT.ttoggle();if(k==='r')doReport();if(k==='f')doFreeze()});
+  if(!G||!modal.hidden||!screenEl.hidden)return;const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')keys.L=1;if(k==='d'||k==='arrowright')keys.R=1;if(k==='w'||k==='arrowup')keys.U=1;if(k==='s'||k==='arrowdown')keys.D=1;if(k==='e'||k===' ')doUse();if(k==='q')ACT.turbo();if(k==='t')ACT.ttoggle();if(k==='r')doReport();if(k==='f')doFreeze()});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')keys.L=0;if(k==='d'||k==='arrowright')keys.R=0;if(k==='w'||k==='arrowup')keys.U=0;if(k==='s'||k==='arrowdown')keys.D=0});
 
 /* ---------- Raumschiff ---------- */
@@ -808,8 +811,10 @@ const ROLES={
   techniker:{n:'Techniker',ic:'🔧',team:'crew',d:'Du darfst die Lüftungsschächte 🕳️ benutzen. Licht und Reaktor reparierst du mit nur einer Rechnung. Aber Achtung: Wer dich in einen Schacht steigen sieht, hält dich für verdächtig!'},
   tarnkappe:{n:'Tarnkappe',ic:'🫥',team:'imp',d:'Mit einer Rechnung wirst du 8 Sekunden lang unsichtbar. Dann sieht niemand, wen du einfrierst.'},
   saboteur:{n:'Saboteur',ic:'☢️',team:'imp',d:'Du kannst einen Reaktor-Alarm auslösen. Kühlt die Crew den Reaktor nicht rechtzeitig, gewinnen die Verräter.'},
-  frostmeister:{n:'Frostmeister',ic:'🧊',team:'imp',d:'Deine Frostkanone lädt schneller und reicht weiter als bei den anderen.'}};
-const CREW_ROLES=['detektiv','waechter','sanitaeter','techniker'],IMP_ROLES=['tarnkappe','saboteur','frostmeister'];
+  frostmeister:{n:'Frostmeister',ic:'🧊',team:'imp',d:'Deine Frostkanone lädt schneller und reicht weiter als bei den anderen.'},
+  wandler:{n:'Gestaltwandler',ic:'🎭',team:'imp',d:'Mit einer Rechnung verwandelst du dich 20 Sekunden lang in eine andere Figur. Wer dich dann beim Einfrieren oder im Schacht sieht, beschuldigt die falsche Figur!'}};
+const CREW_ROLES=['detektiv','waechter','sanitaeter','techniker'],IMP_ROLES=['tarnkappe','saboteur','frostmeister','wandler'];
+const shownOf=c=>(c&&c.disg!=null&&c.disgT>0&&G.chars[c.disg])?G.chars[c.disg]:c;
 const stById=id=>ST.find(s=>s.id===id);
 function bfs(sx,sy,tx,ty){sx|=0;sy|=0;tx|=0;ty|=0;const prev=new Int32Array(MW*MH).fill(-1),q=[sy*MW+sx];prev[sy*MW+sx]=sy*MW+sx;let h=0;
   while(h<q.length){const c=q[h++];if(c===ty*MW+tx)break;const x=c%MW,y=(c/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[n]>=0||!grid[n]||isClosed(n))continue;prev[n]=c;q.push(n)}}
@@ -836,27 +841,63 @@ const HATS=[['',0,'Keiner','klassik'],
   ['⚽',15,'Fussball','spass'],['🎈',15,'Ballon','spass'],['🎉',20,'Party','spass'],['🎧',25,'Kopfhörer','spass'],['🎸',30,'Gitarre','spass'],['🎮',35,'Spielkonsole','spass'],
   ['⭐',50,'Stern','weltall'],['🪐',55,'Planet','weltall'],['☄️',65,'Komet','weltall'],['🛸',75,'Ufo','weltall'],['🚀',80,'Rakete','weltall'],
   ['🏆',90,'Pokal','legende'],['💎',100,'Diamant','legende'],['🌟',120,'Superstern','legende']];
+/* Ausrüstung: Brillen (b), Kleider (k), Accessoires (a), Haustiere (p). Kauf: 5 Rechnungen hintereinander richtig. */
+const ITEMS={
+  b:{n:'Brillen',ic:'🕶️',list:[['sonne','Sonnenbrille'],['rund','Runde Brille'],['stern','Sternenbrille'],['herz','Herzbrille'],['ski','Skibrille'],['monokel','Monokel'],['laser','Laserbrille']]},
+  k:{n:'Kleider',ic:'👕',list:[['schal','Schal'],['krawatte','Krawatte'],['fliege','Fliege'],['gurt','Werkzeuggurt'],['umhang','Umhang'],['streifen','Streifen'],['sterne','Sternenmuster'],['weste','Rettungsweste'],['kittel','Arztkittel']]},
+  a:{n:'Accessoires',ic:'🎈',list:[['ballon','Ballon','🎈'],['lampe','Taschenlampe','🔦'],['teddy','Teddy','🧸'],['zauber','Zauberstab','🪄'],['lolli','Lolli','🍭'],['schirm','Schirm','🌂'],['skate','Skateboard','🛹'],['ball','Basketball','🏀'],['buch','Buch','📚'],['blume','Blumenstrauss','💐']]},
+  p:{n:'Haustiere',ic:'🐾',list:[['hund','Hund','🐶'],['katze','Katze','🐱'],['hamster','Hamster','🐹'],['hase','Hase','🐰'],['schildi','Schildkröte','🐢'],['ente','Ente','🦆'],['pingu','Pinguin','🐧'],['dino','Dino','🦖'],['robo','Roboter','🤖'],['alien','Alien','👾'],['krake','Krake','🐙'],['einhorn','Einhorn','🦄']]}};
+const itemInfo=key=>{const [sl,id]=key.split(':'),e=ITEMS[sl]&&ITEMS[sl].list.find(x=>x[0]===id);return e?{slot:sl,id,n:e[1],emo:e[2]||''}:null};
+const EMOF='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif';
+function star(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}g.closePath();g.fill()}
+function heart(g,x,y,r){g.beginPath();g.moveTo(x,y+r*.7);g.bezierCurveTo(x-r*1.2,y-r*.1,x-r*.5,y-r*1,x,y-r*.35);g.bezierCurveTo(x+r*.5,y-r*1,x+r*1.2,y-r*.1,x,y+r*.7);g.fill()}
+function randomItems(){const r=(sl,pr)=>Math.random()<pr?P(ITEMS[sl].list)[0]:'';return {b:r('b',.3),k:r('k',.35),a:r('a',.25),p:r('p',.25)}}
 function drawChar(g,x,y,sz,col,hat,o){o=o||{};const face=o.face||1,step=o.step||0;g.save();g.translate(x,y);if(o.alpha!=null)g.globalAlpha=o.alpha;
   const w=sz*.62,h=sz*.62;const lg=Math.sin(step)*sz*.06;
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,h*.62,w*.55,h*.14,0,0,7);g.fill();
+  const it=o.it||{};
+  if(it.k==='umhang'){g.fillStyle='#7b2cbf';g.beginPath();g.moveTo(-w*.42,0);g.lineTo(w*.42,0);g.lineTo(w*.6,h*.56);g.lineTo(-w*.6,h*.56);g.closePath();g.fill()}
   g.fillStyle=shade(col,-.35);g.fillRect(-w*.32,h*.25+lg,w*.24,h*.32);g.fillRect(w*.08,h*.25-lg,w*.24,h*.32);
+  if(it.a==='skate'){g.font=`${sz*.4}px ${EMOF}`;g.textAlign='center';g.textBaseline='middle';g.fillText('🛹',0,h*.62)}
   g.fillStyle=col;rr(g,-w*.45,-h*.05,w*.9,h*.5,w*.18);g.fill();g.fillStyle=shade(col,-.2);g.fillRect(face>0?-w*.55:w*.42,h*.02,w*.13,h*.32);
   g.fillStyle='rgba(255,255,255,.18)';g.fillRect(-w*.3,h*.05,w*.18,h*.25);
+  if(it.k&&'streifen sterne weste kittel gurt'.includes(it.k)){g.save();rr(g,-w*.45,-h*.05,w*.9,h*.5,w*.18);g.clip();
+    if(it.k==='streifen'){g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<4;i++)g.fillRect(-w*.5,h*.1+i*h*.1,w,h*.045)}
+    if(it.k==='sterne'){g.fillStyle='#ffd447';for(const [a,b] of [[-.25,.18],[.18,.16],[-.05,.32],[.28,.34],[-.3,.38]])star(g,a*w,b*h,sz*.045)}
+    if(it.k==='weste'){g.fillStyle='#f97316';g.fillRect(-w*.45,-h*.05,w*.3,h*.5);g.fillRect(w*.15,-h*.05,w*.3,h*.5);g.fillStyle='#e5e7eb';g.fillRect(-w*.45,h*.26,w*.3,h*.05);g.fillRect(w*.15,h*.26,w*.3,h*.05)}
+    if(it.k==='kittel'){g.fillStyle='#f8fafc';g.fillRect(-w*.45,-h*.05,w*.9,h*.5);g.fillStyle='#d9443a';g.fillRect(-w*.04,h*.16,w*.08,h*.2);g.fillRect(-w*.12,h*.22,w*.24,h*.08)}
+    if(it.k==='gurt'){g.fillStyle='#6b4423';g.fillRect(-w*.45,h*.3,w*.9,h*.08);g.fillStyle='#ffd447';g.fillRect(-w*.06,h*.29,w*.12,h*.1)}
+    g.restore()}
   /* Helm in Spielerfarbe mit breitem, spiegelndem Visier (schaut in Laufrichtung) */
   g.fillStyle=col;g.strokeStyle=shade(col,-.45);g.lineWidth=Math.max(1.5,sz*.035);g.beginPath();g.arc(0,-h*.32,w*.42,0,7);g.fill();g.stroke();
   g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.arc(-w*.12,-h*.44,w*.2,0,7);g.fill();
   {const vw=w*.68,vh=h*.32,vx=face*w*.09-vw/2,vy=-h*.35-vh/2,vg=g.createLinearGradient(0,vy,0,vy+vh);vg.addColorStop(0,'#d4f6ff');vg.addColorStop(.45,'#7cc8e6');vg.addColorStop(1,'#2d6b92');
    g.fillStyle=vg;g.strokeStyle='#14263a';g.lineWidth=Math.max(1.5,sz*.03);rr(g,vx,vy,vw,vh,vh/2);g.fill();g.stroke();
    g.fillStyle='rgba(255,255,255,.9)';rr(g,vx+vw*(face>0?.52:.14),vy+vh*.18,vw*.3,vh*.24,vh*.12);g.fill();
-   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(vx+vw*(face>0?.42:.5),vy+vh*.3,vh*.08,0,7);g.fill()}
+   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(vx+vw*(face>0?.42:.5),vy+vh*.3,vh*.08,0,7);g.fill();
+   if(it.b){const b=it.b,cx=vx+vw/2,cy=vy+vh/2,lw=Math.max(1.5,sz*.035);
+     if(b==='sonne'){g.fillStyle='#111';rr(g,vx+vw*.04,vy+vh*.1,vw*.42,vh*.8,vh*.32);g.fill();rr(g,vx+vw*.54,vy+vh*.1,vw*.42,vh*.8,vh*.32);g.fill();g.fillRect(cx-vw*.08,cy-vh*.12,vw*.16,vh*.14)}
+     if(b==='rund'){g.strokeStyle='#3b2a1a';g.lineWidth=lw*1.2;g.beginPath();g.arc(cx-vw*.23,cy,vh*.46,0,7);g.stroke();g.beginPath();g.arc(cx+vw*.23,cy,vh*.46,0,7);g.stroke()}
+     if(b==='stern'){g.fillStyle='#ffd447';star(g,cx-vw*.24,cy,vh*.62);star(g,cx+vw*.24,cy,vh*.62)}
+     if(b==='herz'){g.fillStyle='#f06bb5';heart(g,cx-vw*.24,cy,vh*.55);heart(g,cx+vw*.24,cy,vh*.55)}
+     if(b==='ski'){const sg=g.createLinearGradient(vx,0,vx+vw,0);sg.addColorStop(0,'#f97316');sg.addColorStop(1,'#a855f7');g.fillStyle=sg;rr(g,vx-vw*.06,vy-vh*.08,vw*1.12,vh*1.16,vh*.55);g.fill();g.fillStyle='rgba(255,255,255,.6)';rr(g,vx+vw*.12,vy+vh*.18,vw*.28,vh*.22,vh*.1);g.fill()}
+     if(b==='monokel'){const mx=cx+face*vw*.22;g.strokeStyle='#d8a21e';g.lineWidth=lw*1.2;g.beginPath();g.arc(mx,cy,vh*.48,0,7);g.stroke();g.lineWidth=lw*.6;g.beginPath();g.moveTo(mx,cy+vh*.48);g.quadraticCurveTo(mx+face*vw*.25,cy+vh*1.5,mx-face*vw*.1,cy+vh*2.1);g.stroke()}
+     if(b==='laser'){g.fillStyle='rgba(255,120,130,.35)';g.fillRect(vx-vw*.06,cy-vh*.32,vw*1.12,vh*.64);g.fillStyle='rgba(255,30,50,.9)';g.fillRect(vx,cy-vh*.13,vw,vh*.26)}}}
   g.strokeStyle=shade(col,-.3);g.beginPath();g.moveTo(0,-h*.74);g.lineTo(0,-h*.9);g.stroke();g.fillStyle=col;g.beginPath();g.arc(0,-h*.92,sz*.04,0,7);g.fill();
   if(hat){g.font=`${sz*.42}px ${'Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif'}`;g.textAlign='center';g.textBaseline='middle';g.fillText(hat,0,-h*.86)}
+  if(it.k==='schal'){g.fillStyle='#e53945';rr(g,-w*.36,h*.04,w*.72,h*.12,h*.05);g.fill();g.fillRect(face>0?w*.1:-w*.24,h*.1,w*.14,h*.26)}
+  if(it.k==='krawatte'){g.fillStyle='#1d4ed8';g.beginPath();g.moveTo(-w*.06,h*.09);g.lineTo(w*.06,h*.09);g.lineTo(w*.08,h*.34);g.lineTo(0,h*.42);g.lineTo(-w*.08,h*.34);g.closePath();g.fill()}
+  if(it.k==='fliege'){const fy=h*.14;g.fillStyle='#e11d48';g.beginPath();g.moveTo(0,fy);g.lineTo(-w*.17,fy-h*.08);g.lineTo(-w*.17,fy+h*.08);g.closePath();g.moveTo(0,fy);g.lineTo(w*.17,fy-h*.08);g.lineTo(w*.17,fy+h*.08);g.closePath();g.fill();g.beginPath();g.arc(0,fy,w*.05,0,7);g.fill()}
+  if(it.a&&it.a!=='skate'){const ai=itemInfo('a:'+it.a);g.textAlign='center';g.textBaseline='middle';
+    if(it.a==='ballon'){g.strokeStyle='rgba(230,230,230,.9)';g.lineWidth=1;g.beginPath();g.moveTo(face*w*.5,h*.18);g.lineTo(face*w*.72,-h*.85);g.stroke();g.font=`${sz*.4}px ${EMOF}`;g.fillText('🎈',face*w*.72,-h*1.02)}
+    else if(ai){g.font=`${sz*.34}px ${EMOF}`;g.fillText(ai.emo,face*w*.66,h*.2)}}
+  if(it.p){const pi=itemInfo('p:'+it.p);if(pi){g.font=`${sz*.32}px ${EMOF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(pi.emo,-face*w*.84,h*.5-Math.abs(Math.sin(step*.8))*sz*.06)}}
   if(o.frozen){g.fillStyle='rgba(170,230,255,.55)';g.strokeStyle='#e6f8ff';g.lineWidth=2;rr(g,-w*.62,-h*1.0,w*1.24,h*1.62,6);g.fill();g.stroke();g.font=`${sz*.3}px sans-serif`;g.textAlign='center';g.fillText('❄️',w*.38,-h*.72)}
   g.restore()}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return `rgb(${r},${g},${b})`}
-function avatar(ci,hat,frozen){const c=document.createElement('canvas');c.width=c.height=80;const g=c.getContext('2d');drawChar(g,40,46,70,COLORS[ci][1],hat,{frozen});return c}
-function avatarHTML(ci,hat,frozen){try{return `<img src="${avatar(ci,hat,frozen).toDataURL()}" width="40" height="40" alt="">`}catch(e){return ''}}
+function avatar(ci,hat,frozen,it){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');drawChar(g,48,54,70,COLORS[ci][1],hat,{frozen,it});return c}
+function avatarHTML(ci,hat,frozen,it){try{return `<img src="${avatar(ci,hat,frozen,it).toDataURL()}" width="40" height="40" alt="">`}catch(e){return ''}}
 
 /* ---------- Spielrunde ---------- */
 const TASKS_PER=6;let G=null;const keys={L:0,R:0,U:0,D:0};let joy=null;
@@ -867,17 +908,17 @@ const spawnPos=(i,n)=>{const a=i/n*Math.PI*2,r=n>8?3.6:n>6?3.1:2.6;return {x:30.
 const nImps=()=>S.settings.nChars>=6?S.settings.nImp:1;
 function newRound(){const N=S.settings.nChars,NI=nImps(),roleSet=S.settings.role,imp=roleSet==='imp'?true:roleSet==='crew'?false:Math.random()<NI/N;
   const free=shuffle(COLORS.map((c,i)=>i).filter(i=>i!==S.color)).slice(0,N-1),hatsFree=shuffle(HATS.map(h=>h[0]).filter(Boolean));
-  const chars=[{id:0,ci:S.color,hat:S.hat,name:S.name,player:true}].concat(free.map((ci,i)=>({id:i+1,ci,hat:Math.random()<.5?hatsFree[i]:'',name:COLORS[ci][0]})));
+  const chars=[{id:0,ci:S.color,hat:S.hat,items:{...S.items},name:S.name,player:true}].concat(free.map((ci,i)=>({id:i+1,ci,hat:Math.random()<.5?hatsFree[i]:'',items:randomItems(),name:COLORS[ci][0]})));
   const botIds=shuffle(chars.slice(1).map(c=>c.id)),imps=imp?[0,...botIds.slice(0,NI-1)]:botIds.slice(0,NI);
   chars.forEach((c,i)=>{Object.assign(c,spawnPos(i,chars.length),{imp:imps.includes(c.id),alive:true,ghost:false,path:[],state:'idle',workT:0,face:1,step:0,tasks:[],done:0,cool:22,emerg:1,claim:null});
     if(!c.imp)c.tasks=shuffle(TASKST.slice()).slice(0,TASKS_PER).map(s=>({id:s.id,prog:0,done:false}));
-    Object.assign(c,{role:null,scans:[],scanCool:20,shield:false,shieldUsed:false,thawUsed:false,invis:0,invCool:15,inVent:null})});
+    Object.assign(c,{disg:null,disgT:0,disgCool:15,turbo:0,role:null,scans:[],scanCool:20,shield:false,shieldUsed:false,thawUsed:false,invis:0,invCool:15,inVent:null})});
   if(S.settings.roles){const crew=shuffle(chars.filter(c=>!c.imp)),k=Math.min(4,Math.max(1,crew.length-2)),cr=shuffle(CREW_ROLES.slice()),ir=shuffle(IMP_ROLES.slice());
     crew.slice(0,k).forEach((c,i)=>c.role=cr[i]);chars.filter(c=>c.imp).forEach((c,i)=>c.role=ir[i%ir.length])}
   G={t:0,chars,imps,player:chars[0],bodies:[],hist:[],lights:false,lightsT:0,sabCool:40,meeting:false,over:false,earned:0,totalTasks:chars.filter(c=>!c.imp).length*TASKS_PER,doneTasks:0,lastHist:0,lastEvent:null,ventSeen:[],attackSeen:[],reactor:null,closed:new Set(),doorRooms:{},doorCool:30};
   closeScreen();closeModal();sfx('alarm');
   const partner=imp&&NI>1?chars.find(c=>c.imp&&!c.player):null,vt=NI>1?'2 Verräter':'ein Verräter';
-  openScreen(`<div class="wrap reveal"><p class="fine">Deine Rolle in dieser Runde · ${N} Figuren · ${NI} Verräter</p><h1 style="color:${imp?'var(--red)':'var(--cyan)'}">${imp?'VERRÄTER':'CREW'}</h1><div class="preview">${avatarHTML(S.color,S.hat)}</div>
+  openScreen(`<div class="wrap reveal"><p class="fine">Deine Rolle in dieser Runde · ${N} Figuren · ${NI} Verräter</p><h1 style="color:${imp?'var(--red)':'var(--cyan)'}">${imp?'VERRÄTER':'CREW'}</h1><div class="preview">${avatarHTML(S.color,S.hat,false,S.items)}</div>
   <div class="panel" style="text-align:left">${imp?`<b>Du bist ${partner?'ein':'der'} Verräter!</b> ${partner?`Dein Partner ist <b style="color:${txtCol(partner.ci)}">${esc(partner.name)}</b> (roter Name). Ihr friert euch nicht gegenseitig ein. `:''}Friere die Crew mit der Frostkanone ❄️ ein, ohne dass dich jemand sieht. Jeder Schuss braucht eine richtige Rechnung. Du kannst auch das Licht ausschalten. Gewinne, bevor die Crew alle Aufgaben erledigt!`:`<b>Du bist in der Crew!</b> Löse deine ${TASKS_PER} Aufgaben an den gelben Stationen (je 3 Rechnungen). Unter euch ${NI>1?'sind':'ist'} ${vt}, ${NI>1?'die':'der'} Leute einfrier${NI>1?'en':'t'}. Findest du jemanden, melde es und stimmt ab!`}${imp?' Du kannst durch die Lüftungsschächte 🕳️ schlüpfen und Türen 🚪 schliessen.':''}</div>
   ${chars[0].role?`<div class="rolecard"><span>${ROLES[chars[0].role].ic}</span><div><b>Deine Spezialrolle: ${ROLES[chars[0].role].n}</b><br>${ROLES[chars[0].role].d}</div></div>`:S.settings.roles?'<p class="fine">Diesmal hast du keine Spezialrolle. Andere in der Crew vielleicht schon …</p>':''}
   <button class="btn go" data-act="startRound">Los geht's!</button></div>`)}
@@ -886,12 +927,12 @@ ACT.play=()=>{newRound()};
 
 function update(dt){if(!G||G.over)return;G.t+=dt;const p=G.player;
   let vx=(keys.R-keys.L),vy=(keys.D-keys.U);if(joy&&joy.active){vx=joy.dx;vy=joy.dy}const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
-  const sp=(p.ghost?4.6:4)*dt;if(!p.inVent)moveC(p,vx*sp,vy*sp,p.ghost);if(Math.abs(vx)>.1)p.face=Math.sign(vx);p.step=l>.1?p.step+dt*12:0;
+  const sp=(p.ghost?4.6:4)*(p.turbo>0?1.5:1)*dt;if(!p.inVent)moveC(p,vx*sp,vy*sp,p.ghost);if(Math.abs(vx)>.1)p.face=Math.sign(vx);p.step=l>.1?p.step+dt*12:0;
   for(const c of G.chars)if(!c.player)botUpdate(c,dt);
   if(G.lights){G.lightsT+=dt;if(G.lightsT>32&&!p.imp){G.lights=false;toast('💡 Die Crew hat das Licht repariert.')}else if(G.lightsT>32){G.lights=false}}
-  G.sabCool=Math.max(0,G.sabCool-dt);G.doorCool=Math.max(0,G.doorCool-dt);for(const id in G.doorRooms){G.doorRooms[id]-=dt;if(G.doorRooms[id]<=0)openDoors(id,true)}for(const c of G.chars){c.cool=Math.max(0,c.cool-dt);c.invis=Math.max(0,c.invis-dt);c.invCool=Math.max(0,c.invCool-dt);if(c.player)c.scanCool=Math.max(0,c.scanCool-dt)}
+  G.sabCool=Math.max(0,G.sabCool-dt);G.doorCool=Math.max(0,G.doorCool-dt);for(const id in G.doorRooms){G.doorRooms[id]-=dt;if(G.doorRooms[id]<=0)openDoors(id,true)}for(const c of G.chars){c.cool=Math.max(0,c.cool-dt);c.invis=Math.max(0,c.invis-dt);c.invCool=Math.max(0,c.invCool-dt);c.disgCool=Math.max(0,c.disgCool-dt);c.turbo=Math.max(0,c.turbo-dt);if(c.disg!=null){c.disgT-=dt;if(c.disgT<=0){c.disg=null;c.disgT=0;if(c.player)toast('🎭 Du siehst wieder aus wie du selbst.')}}if(c.player)c.scanCool=Math.max(0,c.scanCool-dt)}
   if(G.reactor){G.reactor.t-=dt;if(G.reactor.t<=0){G.reactor=null;endRound('imp','Der Reaktor ist überhitzt! Die Crew hat ihn nicht rechtzeitig gekühlt.');return}}
-  if(G.t-G.lastHist>=1){G.lastHist=G.t;const snap={t:G.t,r:{}};for(const c of G.chars)if(c.alive)snap.r[c.id]=c.inVent?'gang':roomOf(c.x,c.y);G.hist.push(snap);if(G.hist.length>90)G.hist.shift()}
+  if(G.t-G.lastHist>=1){G.lastHist=G.t;const snap={t:G.t,r:{}};for(const c of G.chars)if(c.alive&&shownOf(c)===c)snap.r[c.id]=c.inVent?'gang':roomOf(c.x,c.y);for(const c of G.chars)if(c.alive&&shownOf(c)!==c)snap.r[shownOf(c).id]=c.inVent?'gang':roomOf(c.x,c.y);G.hist.push(snap);if(G.hist.length>90)G.hist.shift()}
   checkEnd()}
 function moveC(c,dx,dy,ghost){const r=.28;const ok=(x,y)=>ghost?x>1&&y>1&&x<MW-1&&y<MH-1:walk(x-r,y-r)&&walk(x+r,y-r)&&walk(x-r,y+r)&&walk(x+r,y+r);if(ok(c.x+dx,c.y))c.x+=dx;if(ok(c.x,c.y+dy))c.y+=dy}
 function goTo(c,x,y){c.path=bfs(c.x,c.y,x,y);c.state='walk';if(!c.path.length&&Math.hypot(c.x-x,c.y-y)>1.5)c.blocked=true}
@@ -921,13 +962,14 @@ function impostorBot(c,dt,speed){
   if(c.cool<=0&&G.t>25){const room=roomOf(c.x,c.y);const others=G.chars.filter(o=>o.alive&&o!==c&&!o.imp&&!o.inVent),fr=c.role==='frostmeister'?2.2:1.6;
     for(const v of others){if(dist(c,v)<fr&&roomOf(v.x,v.y)===room){const witnesses=c.invis>0?[]:others.filter(o=>o!==v&&dist(o,c)<(G.lights?3:VIEW+.5));if(!witnesses.length){freeze(c,v);return}}}}
   if(c.state==='walk'){followPath(c,dt,speed+.2);if(c.role==='tarnkappe'&&c.hunt&&c.cool<=0&&!(c.invis>0)&&c.invCool<=0&&dist(c,c.hunt)<5){c.invis=8;c.invCool=40}
+    if(c.role==='wandler'&&c.hunt&&c.cool<=2&&!(c.disgT>0)&&c.disgCool<=0){const t=P(G.chars.filter(o=>o.alive&&!o.imp&&o!==c.hunt));if(t){c.disg=t.id;c.disgT=20;c.disgCool=45}}
     if(c.hunt&&c.hunt.alive&&!c.ventGoal&&Math.random()<dt*1.2){goTo(c,c.hunt.x,c.hunt.y)}}
   else{c.workT-=dt;if(c.workT<=0){if(c.cool<6&&Math.random()<.7){const prey=P(G.chars.filter(o=>o.alive&&!o.imp));c.hunt=prey;if(prey)goTo(c,prey.x,prey.y)}else{c.hunt=null;const vh=VENTS.find(v=>v.room===roomOf(c.x,c.y));if(vh&&Math.random()<.15){c.ventGoal=vh;goTo(c,vh.x+.5,vh.y+.5)}else{const st=P(ST);goTo(c,st.x+.5,st.y+.5)}}c.workT=R(2,5)}}}
 function freeze(by,v){
-  if(v.shield){v.shield=false;by.cool=Math.max(by.cool,12);sfx('bad');G.attackSeen.push({v:v.id,by:by.id});
-    if(by.player)toast(`🛡️ ${v.name} hatte einen Schutzschild! Die Frostkanone prallt ab.`);else if(v.player)toast(`🛡️ ${by.name} wollte dich einfrieren! Dein Schutzschild hat dich gerettet.`);else if(G.player.role==='waechter'&&G.player.shieldOn===v.id)toast(`🛡️ Dein Schild hat ${v.name} gerettet!`);
+  if(v.shield){v.shield=false;by.cool=Math.max(by.cool,12);sfx('bad');G.attackSeen.push({v:v.id,by:shownOf(by).id});
+    if(by.player)toast(`🛡️ ${v.name} hatte einen Schutzschild! Die Frostkanone prallt ab.`);else if(v.player)toast(`🛡️ ${shownOf(by).name} wollte dich einfrieren! Dein Schutzschild hat dich gerettet.`);else if(G.player.role==='waechter'&&G.player.shieldOn===v.id)toast(`🛡️ Dein Schild hat ${v.name} gerettet!`);
     return false}
-  v.alive=false;v.ghost=!v.player;v.inVent=null;by.cool=((v.player?30:28)+(G.imps.length>1?10:0))*(by.role==='frostmeister'?.65:1);sfx('frz');const b={id:v.id,ci:v.ci,hat:v.hat,x:v.x,y:v.y,room:roomOf(v.x,v.y),t:G.t,by:by.id,reported:false};G.bodies.push(b);G.lastEvent=b;
+  v.alive=false;v.ghost=!v.player;v.inVent=null;by.cool=((v.player?30:28)+(G.imps.length>1?10:0))*(by.role==='frostmeister'?.65:1);sfx('frz');const b={id:v.id,ci:v.ci,hat:v.hat,items:v.items,x:v.x,y:v.y,room:roomOf(v.x,v.y),t:G.t,by:shownOf(by).id,reported:false};G.bodies.push(b);G.lastEvent=b;
   if(v.player){v.ghost=true;const g0=G;setTimeout(()=>{if(G!==g0||G.over)return;openModal(`<h2>❄️ Du wurdest eingefroren!</h2><p>Der Verräter hat dich erwischt. Als Geist 👻 schwebst du jetzt durch die Wände.</p><p><b>Du kannst trotzdem helfen:</b> Löse weiter deine Aufgaben. An jeder Station kannst du als Geist rechnen. Nach 3 richtigen Antworten darfst du der Crew einen Hinweis zuflüstern 👻.</p><button class="btn go" data-act="close">Weiter</button>`)},300)}
   if(by.player&&!(by.invis>0)){const wit=G.chars.filter(o=>o.alive&&!o.player&&!o.inVent&&dist(o,by)<(G.lights?3:VIEW)&&roomOf(o.x,o.y)===roomOf(by.x,by.y));if(wit.length){b.witness=wit[0].id;b.reported=true;setTimeout(()=>startMeeting(wit[0],b),700)}}
   if(!by.player){const vh=VENTS.find(x=>x.room===roomOf(by.x,by.y));if(vh&&Math.random()<.75){by.hunt=null;by.ventGoal=vh;goTo(by,vh.x+.5,vh.y+.5)}}
@@ -935,8 +977,8 @@ function freeze(by,v){
 function thaw(b,by){const c=G.chars[b.id];G.bodies=G.bodies.filter(x=>x!==b);Object.assign(c,{alive:true,ghost:false,x:b.x,y:b.y,path:[],state:'idle'});if(by)by.thawUsed=true;sfx('task');
   if(c.player){closeModal();toast(`🩹 ${by?by.name:'Jemand'} hat dich aufgetaut! Du spielst wieder mit.`)}else toast(by&&by.player?`🩹 Du hast ${c.name} aufgetaut!`:`🩹 ${c.name} wurde wieder aufgetaut!`)}
 /* Wer sieht, dass jemand in einen Schacht steigt oder herausklettert? */
-function ventWitness(c,v,enter){if(c.invis>0)return;for(const o of G.chars){if(o===c||!o.alive||o.inVent||(o.imp&&c.imp))continue;if(roomOf(o.x,o.y)!==v.room||dist(o,c)>(G.lights?3:VIEW))continue;
-  G.ventSeen.push({by:o.id,who:c.id,enter});if(o.player&&!c.player)toast(`👀 Du hast gesehen, wie ${c.name} ${enter?'in einen Lüftungsschacht gestiegen':'aus einem Lüftungsschacht geklettert'} ist!`)}}
+function ventWitness(c,v,enter){if(c.invis>0)return;for(const o of G.chars){if(o===c||!o.alive||o.inVent||(o.imp&&c.imp))continue;if(roomOf(o.x,o.y)!==v.room||dist(o,c)>(G.lights?3:VIEW))continue;if(shownOf(c)===o)continue;
+  G.ventSeen.push({by:o.id,who:shownOf(c).id,enter});if(o.player&&!c.player)toast(`👀 Du hast gesehen, wie ${shownOf(c).name} ${enter?'in einen Lüftungsschacht gestiegen':'aus einem Lüftungsschacht geklettert'} ist!`)}}
 const RST=()=>stById('reaktor');
 function startReactor(){if(G.reactor)return;G.reactor={t:45};G.sabCool=75;sfx('alarm');const r=RST();
   G.chars.filter(c=>c.alive&&!c.imp&&!c.player).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).slice(0,2).forEach(c=>{c.fix=true;c.fixT=c.role==='techniker'?2:5;c.thawing=null;goTo(c,r.x+.5,r.y+1.5)});
@@ -970,7 +1012,7 @@ ACT.ventGo=id=>{const p=G.player;if(!G||!p.inVent)return;const v=VENTS.find(x=>x
 ACT.ventExit=()=>{const p=G.player;if(!G||!p.inVent)return;const v=p.inVent;p.inVent=null;ventWitness(p,v,false);sfx('tap')};
 ACT.scan=()=>{const p=G.player;if(!G||Q||p.role!=='detektiv'||!p.alive||p.scanCool>0)return;const o=nearOther(c=>!p.scans.some(x=>x.id===c.id));if(!o)return toast('Stell dich neben eine Figur, die du noch nicht untersucht hast.');
   chainAsk(2,`🔍 ${o.name} untersuchen`,()=>{p.scans.push({id:o.id,imp:o.imp,said:false});p.scanCool=40;sfx(o.imp?'alarm':'task');
-    openModal(`<h2>🔍 Ergebnis</h2><div class="preview">${avatarHTML(o.ci,o.hat).replace('width="40" height="40"','width="90" height="90"')}</div><p style="font-size:1.2rem;text-align:center"><b>${esc(o.name)}</b> ist ${o.imp?'<b style="color:var(--red)">ein VERRÄTER!</b>':'<b style="color:var(--green)">unschuldig</b>.'}</p><p class="fine">In der nächsten Besprechung erzählst du es allen. Melde eine eingefrorene Figur oder drück den Notfall-Knopf 🚨 auf der Brücke.</p><button class="btn go" data-act="close">Weiter</button>`)})};
+    openModal(`<h2>🔍 Ergebnis</h2><div class="preview">${avatarHTML(o.ci,o.hat,false,o.items).replace('width="40" height="40"','width="90" height="90"')}</div><p style="font-size:1.2rem;text-align:center"><b>${esc(o.name)}</b> ist ${o.imp?'<b style="color:var(--red)">ein VERRÄTER!</b>':'<b style="color:var(--green)">unschuldig</b>.'}</p><p class="fine">In der nächsten Besprechung erzählst du es allen. Melde eine eingefrorene Figur oder drück den Notfall-Knopf 🚨 auf der Brücke.</p><button class="btn go" data-act="close">Weiter</button>`)})};
 ACT.shield=()=>{const p=G.player;if(!G||Q||p.role!=='waechter'||!p.alive||p.shieldUsed)return;const o=nearOther(c=>!c.shield);if(!o)return;
   chainAsk(2,`🛡️ Schutzschild für ${o.name}`,()=>{if(!o.alive)return;o.shield=true;p.shieldUsed=true;p.shieldOn=o.id;sfx('task');toast(`🛡️ ${o.name} trägt jetzt deinen Schutzschild.`)})};
 ACT.thaw=()=>{const p=G.player;if(!G||Q||p.role!=='sanitaeter'||!p.alive||p.thawUsed)return;const b=nearBody();if(!b)return;const c=G.chars[b.id];
@@ -988,10 +1030,20 @@ ACT.doors=()=>{const p=G.player;if(!G||Q||!p.imp||!p.alive||G.doorCool>0)return;
   <div class="row2">${rooms.sort((a,b)=>(b.id===here)-(a.id===here)).map(r=>`<button class="btn ${r.id===here?'red':''}" data-act="doorPick" data-arg="${r.id}">${r.id===here?'📍 ':''}${r.n}</button>`).join('')}</div><button class="btn" data-act="close">Abbrechen</button>`)};
 ACT.doorPick=id=>{closeModal();chainAsk(1,`🚪 Türen schliessen: ${rName(id)}`,()=>{if(G.doorCool<=0)closeDoors(id)})};
 ACT.doorOpen=()=>{const p=G.player;if(!G||Q||p.imp||!p.alive)return;const id=nearClosedDoor();if(!id)return;chainAsk(1,'🔓 Tür öffnen',()=>{if(G.doorRooms[id]){openDoors(id);sfx('task');toast('🔓 Die Türen sind wieder offen!')}})};
+ACT.disguise=()=>{const p=G.player;if(!G||Q||p.role!=='wandler'||!p.alive||p.disgCool>0||p.disgT>0)return;
+  openModal(`<h2>🎭 In wen verwandelst du dich?</h2><p class="fine">20 Sekunden lang siehst du genau so aus. Wer dich dabei sieht, verdächtigt die echte Figur. Kostet 1 Rechnung.</p>
+  <div class="votes">${G.chars.filter(c=>c.alive&&!c.player).map(c=>`<button class="vb" data-act="disgPick" data-arg="${c.id}">${avatarHTML(c.ci,c.hat,false,c.items)}<span>${esc(c.name)}</span></button>`).join('')}</div><button class="btn" data-act="close">Abbrechen</button>`)};
+ACT.disgPick=id=>{closeModal();const t=G.chars[+id];chainAsk(1,`🎭 Verwandeln in ${t.name}`,()=>{const p=G.player;if(!t.alive)return;p.disg=t.id;p.disgT=20;p.disgCool=45;sfx('frz');toast(`🎭 Du siehst jetzt aus wie ${t.name}!`)})};
+/* ---------- Rechen-Turbo: Zeit gewinnen ---------- */
+ACT.turbo=()=>{const p=G&&G.player;if(!p||Q||G.meeting||G.over||p.inVent||!modal.hidden||!screenEl.hidden)return;
+  ask(nextQ('mix'),{title:'⚡ Rechen-Turbo: Zeit gewinnen',onOk:fast=>{const gain=fast?10:6;let saved=false;p.turbo=10;
+    for(const k of ['cool','scanCool','invCool','disgCool'])if(p[k]>0){p[k]=Math.max(0,p[k]-gain);saved=true}
+    if(p.imp&&p.alive){if(G.sabCool>0){G.sabCool=Math.max(0,G.sabCool-gain);saved=true}if(G.doorCool>0){G.doorCool=Math.max(0,G.doorCool-gain);saved=true}}
+    toast(`⚡ Turbo! 10 s schneller laufen${saved?` und ${gain} s Wartezeit gewonnen`:''}${fast?' (Blitz-Bonus!)':''}`)}})};
 ACT.reactor=()=>{const p=G.player;if(!G||Q||p.role!=='saboteur'||!p.alive||G.sabCool>0||G.reactor||G.lights)return;chainAsk(1,'☢️ Reaktor-Alarm auslösen',()=>{if(!G.reactor)startReactor()})};
 function camsTask(n){ask(nextQ('mix'),{title:'📹 Kameras einschalten',steps:[n,2],onOk:()=>{if(n+1>=2)showCams();else setTimeout(()=>camsTask(n+1),300)},onFail:()=>setTimeout(()=>camsTask(n),200)})}
 function showCams(){const since=G.t-30,seen={};for(const h of G.hist){if(h.t<since)continue;for(const id in h.r){const r=h.r[id];if(r==='gang')continue;(seen[r]=seen[r]||new Set()).add(+id)}}
-  openModal(`<h2>📹 Kameras: die letzten 30 Sekunden</h2><p class="fine">Wer war in welchem Raum?</p>${ROOMS.map(r=>`<div class="rowx"><span>${r.n}</span><span>${seen[r.id]?[...seen[r.id]].map(id=>{const c=G.chars[id];return avatarHTML(c.ci,c.hat,!c.alive)}).join(''):'<span class="fine">niemand</span>'}</span></div>`).join('')}<button class="btn go" data-act="close">Schliessen</button>`)}
+  openModal(`<h2>📹 Kameras: die letzten 30 Sekunden</h2><p class="fine">Wer war in welchem Raum?</p>${ROOMS.map(r=>`<div class="rowx"><span>${r.n}</span><span>${seen[r.id]?[...seen[r.id]].map(id=>{const c=G.chars[id];return avatarHTML(c.ci,c.hat,!c.alive,c.items)}).join(''):'<span class="fine">niemand</span>'}</span></div>`).join('')}<button class="btn go" data-act="close">Schliessen</button>`)}
 function doReport(){if(!G||G.meeting||G.over||Q||G.player.inVent)return;const b=nearBody();if(!b)return;if(G.player.ghost)return toast('Geister können nichts melden.');b.reported=true;startMeeting(G.player,b)}
 function doFreeze(){if(!G||G.meeting||G.over||Q||G.player.inVent)return;const p=G.player;if(!p.imp)return;const v=nearVictim();if(!v)return toast('Niemand ist nah genug.');if(p.cool>0)return toast(`Die Frostkanone lädt noch (${Math.ceil(p.cool)} s).`);
   ask(nextQ('mix'),{title:`❄️ Frostkanone auf ${v.name} laden`,onOk:fast=>{if(!v.alive)return;if(dist(v,p)>frzR()+1.2)return toast(`${v.name} ist zu weit weg.`);if(freeze(p,v))toast(`❄️ ${v.name} ist eingefroren!`);checkEnd()},onFail:()=>{p.cool=8;toast('Die Frostkanone klemmt! Warte kurz.')}})}
@@ -1017,10 +1069,10 @@ ACT.whisperGo=k=>{if(!canWhisper())return closeModal();const h=k==='clear'?(clea
 ACT.use=doUse;ACT.report=doReport;ACT.freeze=doFreeze;ACT.sab=doSabotage;
 
 /* ---------- Besprechung ---------- */
-function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;G.reactor=null;G.closed.clear();G.doorRooms={};for(const c of G.chars){c.inVent=null;c.invis=0;c.thawing=null;c.fix=false}for(const b of G.bodies)b.thawing=0;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
+function startMeeting(caller,body){if(!G||G.meeting||G.over)return;if(caller&&!G.chars.includes(caller))return;/* verspätete Meldung aus einer früheren Runde */G.meeting=true;G.reactor=null;G.closed.clear();G.doorRooms={};for(const c of G.chars){c.inVent=null;c.invis=0;c.thawing=null;c.fix=false;c.disg=null;c.disgT=0}for(const b of G.bodies)b.thawing=0;closeModal();toastEl.hidden=true;sfx('alarm');keys.L=keys.R=keys.U=keys.D=0;if(joy)joy.active=false;
   const tm=G.t,lines=[],alive=G.chars.filter(c=>c.alive),nm=c=>c.player?`${c.name} (du)`:c.name;
   if(body){const v=G.chars[body.id];lines.push({c:caller,t:caller.player?`Ich habe ${v.name} im Raum «${rName(body.room)}» gefunden. Eingefroren!`:`Ich habe ${nm(v)} im Raum «${rName(body.room)}» gefunden. Eingefroren!`});
-    if(body.witness!=null){const w=G.chars[body.witness];lines.push({c:w,t:`Ich habe es gesehen! ${nm(G.chars[body.by])} hat ${nm(v)} eingefroren!`,acc:body.by,strong:1})}}
+    if(body.witness!=null){const w=G.chars[body.witness];lines.push(w.id===body.by?{c:w,t:`Ich habe es gesehen! Jemand, der genau so aussah wie ich, hat ${nm(v)} eingefroren! Das war ein Gestaltwandler 🎭!`}:{c:w,t:`Ich habe es gesehen! ${nm(G.chars[body.by])} hat ${nm(v)} eingefroren!`,acc:body.by,strong:1})}}
   else lines.push({c:caller,t:caller.player?'Ich habe eine Notfall-Besprechung einberufen!':`Ich habe den Notfall-Knopf gedrückt. Mir kommt etwas komisch vor.`});
   G.meet={tm,body,lines,caller,claims:{}};
   if(G.player.imp&&G.player.alive){openScreen(`<div class="wrap"><div class="panel"><h2>🚨 Besprechung</h2>${chatHTML(lines)}<h3>Wo sagst du, warst du gerade?</h3><p class="fine">Du darfst schwindeln. Aber Achtung: Wer selbst in dem Raum war, merkt es vielleicht!</p>
@@ -1046,13 +1098,13 @@ function buildStatements(){const M=G.meet,tm=M.tm,body=M.body,lines=M.lines,nm=c
   if(G.pendingWhisper){const w=G.pendingWhisper;G.pendingWhisper=null;const accs=w.room?G.chars.filter(c=>c.alive&&roomAt(c.id,w.at)===w.room).map(c=>c.id):[];
     lines.push({c:G.player,gh:1,t:`👻 Ein Flüstern aus dem Jenseits: ${w.t}`,accs,clear:w.clear})}
   showChat(0)}
-function chatHTML(lines){return `<div class="chat" id="chat">${lines.map(l=>`<div class="msg ${l.sys?'sys':''} ${l.gh?'gh':''}">${avatarHTML(l.c.ci,l.c.hat)}<div class="b"><b style="color:${txtCol(l.c.ci)}">${esc(l.gh?l.c.name+' (Geist)':l.c.player?l.c.name+' (du)':l.c.name)}</b><br>${esc(l.t)}</div></div>`).join('')}</div>`}
+function chatHTML(lines){return `<div class="chat" id="chat">${lines.map(l=>`<div class="msg ${l.sys?'sys':''} ${l.gh?'gh':''}">${avatarHTML(l.c.ci,l.c.hat,false,l.c.items)}<div class="b"><b style="color:${txtCol(l.c.ci)}">${esc(l.gh?l.c.name+' (Geist)':l.c.player?l.c.name+' (du)':l.c.name)}</b><br>${esc(l.t)}</div></div>`).join('')}</div>`}
 function showChat(n){const M=G.meet;const lines=M.lines.slice(0,n+1);const all=n>=M.lines.length-1;
   openScreen(`<div class="wrap"><div class="panel"><h2>🚨 ${M.body?'Eingefrorene Person gefunden!':'Notfall-Besprechung'}</h2>${chatHTML(lines)}
   ${all?voteHTML():'<button class="btn" data-act="chatNext">Weiter ▶</button>'}</div></div>`);const ch=$('#chat');if(ch)ch.scrollTop=ch.scrollHeight;
   if(!all)M.chatT=setTimeout(()=>{if(G&&G.meet===M&&!M.voted)showChat(n+1)},1500)}
 ACT.chatNext=()=>{clearTimeout(G.meet.chatT);showChat(G.meet.lines.length-1)};
-function voteHTML(){const p=G.player;return `<h3>${p.alive?'Wer ist der Verräter? Stimme ab!':'Du bist eingefroren und schaust zu.'}</h3><div class="votes">${G.chars.map(c=>`<button class="vb ${c.alive?'':'dead'} ${G.meet.myVote===c.id?'sel':''}" data-act="vote" data-arg="${c.id}" ${!c.alive||!p.alive?'disabled':''}>${avatarHTML(c.ci,c.hat,!c.alive)}<span>${esc(c.player?c.name+' (du)':c.name)}</span></button>`).join('')}</div>
+function voteHTML(){const p=G.player;return `<h3>${p.alive?'Wer ist der Verräter? Stimme ab!':'Du bist eingefroren und schaust zu.'}</h3><div class="votes">${G.chars.map(c=>`<button class="vb ${c.alive?'':'dead'} ${G.meet.myVote===c.id?'sel':''}" data-act="vote" data-arg="${c.id}" ${!c.alive||!p.alive?'disabled':''}>${avatarHTML(c.ci,c.hat,!c.alive,c.items)}<span>${esc(c.player?c.name+' (du)':c.name)}</span></button>`).join('')}</div>
   <div class="row2"><button class="btn" data-act="vote" data-arg="skip" ${p.alive?'':'disabled'}>Überspringen</button><button class="btn red" data-act="doVote" ${p.alive&&G.meet.myVote==null?'disabled':''}>${p.alive?'Abstimmen':'Ergebnis ansehen'}</button></div>`}
 ACT.vote=id=>{G.meet.myVote=id==='skip'?'skip':+id;sfx('vote');showChat(G.meet.lines.length-1)};
 ACT.doVote=()=>{const M=G.meet;M.voted=true;const sc={},alive=G.chars.filter(c=>c.alive);for(const c of alive)sc[c.id]=0;
@@ -1062,7 +1114,7 @@ ACT.doVote=()=>{const M=G.meet;M.voted=true;const sc={},alive=G.chars.filter(c=>
     if(b.imp){if(best===b.id||best==='skip'){best=Math.random()<.5?'skip':P(alive.filter(c=>c!==b)).id}else if(G.chars[best]&&G.chars[best].imp)best='skip'}add(best)}
   let top=null,tv=0,tie=false;for(const k in votes){if(votes[k]>tv){tv=votes[k];top=k;tie=false}else if(votes[k]===tv)tie=true}
   const ej=tie||top==='skip'||top==null?null:G.chars[+top];
-  const res=`<div class="votes">${G.chars.filter(c=>c.alive).map(c=>`<div class="vb">${avatarHTML(c.ci,c.hat)}<span>${esc(c.player?c.name+' (du)':c.name)}</span><span class="vc">${'🗳️'.repeat(votes[c.id]||0)}</span></div>`).join('')}<div class="vb"><span>Überspringen</span><span class="vc">${'🗳️'.repeat(votes.skip||0)}</span></div></div>`;
+  const res=`<div class="votes">${G.chars.filter(c=>c.alive).map(c=>`<div class="vb">${avatarHTML(c.ci,c.hat,false,c.items)}<span>${esc(c.player?c.name+' (du)':c.name)}</span><span class="vc">${'🗳️'.repeat(votes[c.id]||0)}</span></div>`).join('')}<div class="vb"><span>Überspringen</span><span class="vc">${'🗳️'.repeat(votes.skip||0)}</span></div></div>`;
   let txt;if(!ej)txt='Niemand wurde hinausgeschickt. Es gab keine klare Mehrheit.';else{ej.alive=false;ej.ghost=!ej.player;ej.ejected=true;txt=`${ej.player?'Du wirst':ej.name+' wird'} mit der Rettungskapsel 🚀 zur Erde geschickt. ${ej.player?'Du warst':ej.name+' war'} ${ej.imp?'<b style="color:var(--red)">ein Verräter!</b>':'<b>kein</b> Verräter.'}`;{const left=G.chars.filter(c=>c.alive&&c.imp).length;if(G.imps.length>1)txt+=left?` Es ist noch <b>${left} Verräter</b> an Bord.`:' Alle Verräter sind enttarnt!'}
     if(ej.imp&&!G.player.imp){S.caught++;S.stars+=5;G.earned+=5}}
   sfx(ej&&ej.imp?'win':'vote');openScreen(`<div class="wrap"><div class="panel"><h2>🗳️ Ergebnis</h2>${res}<p style="font-size:1.1rem;margin-top:12px">${txt}</p><button class="btn go" data-act="endMeeting">Weiter</button></div></div>`)};
@@ -1076,7 +1128,7 @@ function checkEnd(){if(!G||G.over||G.meeting)return;const impsAlive=G.chars.filt
   if(G.doneTasks>=G.totalTasks)return endRound('crew','Alle Aufgaben sind erledigt!')}
 function endRound(win,why){G.over=true;closeModal();const p=G.player,iWon=(win==='imp')===p.imp;S.games++;if(p.imp)S.impGames++;if(iWon){S.wins++;if(p.imp)S.impWins++;const b=p.imp?15:10;S.stars+=b;G.earned+=b}save();sfx(iWon?'win':'lose');
   const imps=G.imps.map(id=>G.chars[id]),two=imps.length>1,who=imps.map(c=>`<b style="color:${txtCol(c.ci)}">${esc(c.player?'DU':c.name)}</b>`).join(' und ');
-  openScreen(`<div class="wrap reveal"><h1 style="color:${win==='crew'?'var(--cyan)':'var(--red)'}">${win==='crew'?'DIE CREW GEWINNT':two?'DIE VERRÄTER GEWINNEN':'DER VERRÄTER GEWINNT'}</h1><p>${esc(why)}</p><div class="preview">${imps.map(c=>avatarHTML(c.ci,c.hat)).join('')}</div><p>${two?'Die Verräter waren':'Der Verräter war'} ${who}.</p>
+  openScreen(`<div class="wrap reveal"><h1 style="color:${win==='crew'?'var(--cyan)':'var(--red)'}">${win==='crew'?'DIE CREW GEWINNT':two?'DIE VERRÄTER GEWINNEN':'DER VERRÄTER GEWINNT'}</h1><p>${esc(why)}</p><div class="preview">${imps.map(c=>avatarHTML(c.ci,c.hat,false,c.items)).join('')}</div><p>${two?'Die Verräter waren':'Der Verräter war'} ${who}.</p>
   <div class="panel" style="text-align:left"><p><b>${iWon?'🎉 Du hast gewonnen!':'Diesmal nicht. Nächstes Mal klappt es!'}</b>${G.earned?` Bonus: +${G.earned} ⭐`:''}</p><p class="fine">Deine Sterne: ⭐ ${S.stars} · heute ${minToday()} Rechenminuten</p>${G.chars.some(c=>c.role)?`<p class="fine">Rollen dieser Runde: ${G.chars.filter(c=>c.role).map(c=>`${ROLES[c.role].ic} ${esc(c.player?'Du':c.name)} (${ROLES[c.role].n})`).join(' · ')}</p>`:''}</div>
   <button class="btn go" data-act="play">Nochmal spielen</button><button class="btn" data-act="home">Zum Menü</button></div>`)}
 
@@ -1106,13 +1158,13 @@ function draw(){g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#070b18';g.fillRect
     g.fillStyle='#0e1220';g.strokeStyle=p.inVent===v?'#ffd447':'#5d6680';g.lineWidth=p.inVent===v?3:2;rr(g,s.x-w/2,s.y-w*.34,w,w*.68,5);g.fill();g.stroke();
     g.strokeStyle='#3a4260';g.lineWidth=2;for(let i=1;i<5;i++){const xx=s.x-w/2+i*w/5;g.beginPath();g.moveTo(xx,s.y-w*.26);g.lineTo(xx,s.y+w*.26);g.stroke()}
     if(canVent(p)&&!p.inVent&&Math.hypot(v.x+.5-p.x,v.y+.5-p.y)<1.2){g.strokeStyle='#ffd447';g.lineWidth=3;rr(g,s.x-w/2-4,s.y-w*.34-4,w+8,w*.68+8,7);g.stroke()}}
-  for(const b of G.bodies){const s=w2s(b.x,b.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[b.ci][1],b.hat,{frozen:true})}
+  for(const b of G.bodies){const s=w2s(b.x,b.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[b.ci][1],b.hat,{frozen:true,it:b.items})}
   const vis=G.lights&&!p.imp?2.4:(p.imp?VIEW+1:VIEW);
   const list=G.chars.filter(c=>(c.alive||(c.ghost&&p.ghost)||c.player)&&!c.ejected&&(!c.inVent||c.player)&&(!(c.invis>0)||c.player||(p.imp&&c.imp)||p.ghost)).sort((a,b)=>a.y-b.y);
-  for(const c of list){if(!c.player&&!p.ghost&&dist(c,p)>vis+.6)continue;const s=w2s(c.x,c.y);drawChar(g,s.x,s.y,TS*1.1,COLORS[c.ci][1],c.hat,{face:c.face,step:c.step,alpha:c.ghost?.45:c.inVent?.25:c.invis>0?.35:1});
+  for(const c of list){if(!c.player&&!p.ghost&&dist(c,p)>vis+.6)continue;const s=w2s(c.x,c.y),LK=shownOf(c);drawChar(g,s.x,s.y,TS*1.1,COLORS[LK.ci][1],LK.hat,{it:LK.items,face:c.face,step:c.step,alpha:c.ghost?.45:c.inVent?.25:c.invis>0?.35:1});
     {const sc=p.role==='detektiv'&&p.scans.find(x=>x.id===c.id),em=(c.shield&&(p.role==='waechter'||c.player))?'🛡️':'';g.font=`${Math.round(TS*.36)}px Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif`;g.textAlign='center';
      if(em)g.fillText(em,s.x+TS*.5,s.y-TS*.55);if(sc)g.fillText(sc.imp?'❌':'✅',s.x-TS*.5,s.y-TS*.55)}
-    g.font=`700 ${Math.round(TS*.32)}px Chakra Petch,sans-serif`;g.textAlign='center';g.fillStyle=p.imp&&c.imp&&!c.player?'#ff8090':'#fff';g.fillText(c.player?c.name:c.name,s.x,s.y-TS*1.05)}
+    g.font=`700 ${Math.round(TS*.32)}px Chakra Petch,sans-serif`;g.textAlign='center';g.fillStyle=p.imp&&c.imp&&!c.player?'#ff8090':'#fff';g.fillText(c.player&&LK!==c?`${c.name} (als ${LK.name})`:LK.name,s.x,s.y-TS*1.05)}
   {const st=guideSt();if(st&&!G.meeting&&!p.inVent&&Math.hypot(st.x+.5-p.x,st.y+.5-p.y)>1.6){if(G.gKey!==st.id){G.gKey=st.id;G.gpath=null}
     if(!G.gpath||G.t-(G.gT||0)>.4){G.gpath=bfs(p.x,p.y,st.x,st.y);G.gT=G.t}const n=G.gpath[Math.min(2,G.gpath.length-1)]||{x:st.x+.5,y:st.y+.5};
     const a=Math.atan2(n.y-p.y,n.x-p.x),s=w2s(p.x,p.y),r=TS*1.05+(RM?0:Math.sin(tnow*6)*3);g.save();g.translate(s.x+Math.cos(a)*r,s.y-TS*.15+Math.sin(a)*r);g.rotate(a);
@@ -1138,11 +1190,12 @@ function roleInfo(p){if(!p.role)return '';const R=ROLES[p.role];let x='';
   else if(p.role==='techniker')x='Schächte frei, schnelle Reparatur.';
   else if(p.role==='tarnkappe')x=p.invis>0?`Unsichtbar: ${Math.ceil(p.invis)} s`:p.invCool>0?`Bereit in ${Math.ceil(p.invCool)} s`:'Bereit.';
   else if(p.role==='saboteur')x=G.sabCool>0?`Bereit in ${Math.ceil(G.sabCool)} s`:'Reaktor-Alarm bereit.';
+  else if(p.role==='wandler')x=p.disgT>0?`Du siehst aus wie ${esc(G.chars[p.disg].name)}: ${Math.ceil(p.disgT)} s`:p.disgCool>0?`Bereit in ${Math.ceil(p.disgCool)} s`:'Bereit.';
   else x='Schnellere, weitere Frostkanone.';
   return `<div class="t" style="padding:4px 6px"><span class="ti">${R.ic}</span><span><b>${R.n}:</b> ${x}</span></div>`}
 function guideSt(){const p=G.player;if(G.reactor&&!p.imp&&p.alive)return RST();if(p.imp||!G.target)return null;if(!myTask(G.target)){G.target=null;return null}return stById(G.target)}
 function hud(){if(!G)return;const p=G.player,pct=Math.min(100,Math.round(G.doneTasks/G.totalTasks*100));
-  const h=`<div class="hrow"><span class="role ${p.imp?'imp':'crew'}">${p.imp?'❄️ VERRÄTER':'🧑‍🚀 CREW'}${p.role?` · ${ROLES[p.role].ic} ${ROLES[p.role].n}`:''}${p.ghost?' 👻':''}</span><div class="tbar"><i style="width:${pct}%"></i><span>Aufgaben der Crew: ${pct} %</span></div><span class="pill">⭐ ${S.stars}</span>${canWhisper()?`<span class="pill gh">👻 ${G.pendingWhisper?'Hinweis bereit':`${Math.min(G.wp||0,WSP_NEED)}/${WSP_NEED}`}</span>`:''}</div>
+  const h=`<div class="hrow"><span class="role ${p.imp?'imp':'crew'}">${p.imp?'❄️ VERRÄTER':'🧑‍🚀 CREW'}${p.role?` · ${ROLES[p.role].ic} ${ROLES[p.role].n}`:''}${p.ghost?' 👻':''}</span><div class="tbar"><i style="width:${pct}%"></i><span>Aufgaben der Crew: ${pct} %</span></div><span class="pill">⭐ ${S.stars}</span><button class="pill turbo ${p.turbo>0?'on':''}" data-act="turbo" title="Eine Rechnung lösen: schneller laufen und Wartezeit gewinnen (Taste Q)">⚡ ${p.turbo>0?Math.ceil(p.turbo)+' s':'Turbo'}</button>${canWhisper()?`<span class="pill gh">👻 ${G.pendingWhisper?'Hinweis bereit':`${Math.min(G.wp||0,WSP_NEED)}/${WSP_NEED}`}</span>`:''}</div>
   ${G.lights?'<div class="banner">⚠️ Licht aus! Stromkasten ⚡ im Reaktor reparieren</div>':''}${G.reactor?`<div class="banner rea">☢️ Reaktor-Alarm! Noch ${Math.ceil(G.reactor.t)} s · ${p.imp?'Die Crew muss ihn kühlen.':'Kühle den Reaktor ⚛️ (dem Pfeil folgen)'}</div>`:''}${Object.keys(G.doorRooms).length?`<div class="banner" style="background:#8b2232;animation:none">🚪 Türen zu: ${Object.entries(G.doorRooms).map(([id,t])=>`${rName(id)} (${Math.ceil(t)} s)`).join(', ')}</div>`:''}${p.inVent?'<div class="banner" style="background:#3b4257;animation:none">🕳️ Du bist im Lüftungsschacht. Wähle einen Ausgang.</div>':''}`;
   if(h!==hudC){hudC=h;$('#hudTop').innerHTML=h}
   let head,body;
@@ -1165,6 +1218,7 @@ function hud(){if(!G)return;const p=G.player,pct=Math.min(100,Math.round(G.doneT
     if(p.alive&&p.role==='tarnkappe')a+=`<button class="ab inv" data-act="invis" ${p.invCool>0||p.invis>0?'disabled':''}><span>🫥</span>Unsichtbar${p.invis>0?`<small>${Math.ceil(p.invis)} s</small>`:p.invCool>0?`<small>${Math.ceil(p.invCool)} s</small>`:''}</button>`;
     if(p.imp&&p.alive)a+=`<button class="ab sab" data-act="doors" ${G.doorCool>0?'disabled':''}><span>🚪</span>Türen${G.doorCool>0?`<small>${Math.ceil(G.doorCool)} s</small>`:''}</button>`;
     if(!p.imp&&p.alive&&nearClosedDoor())a+=`<button class="ab use" data-act="doorOpen"><span>🔓</span>Tür öffnen</button>`;
+    if(p.alive&&p.role==='wandler')a+=`<button class="ab inv" data-act="disguise" ${p.disgCool>0||p.disgT>0?'disabled':''}><span>🎭</span>Verwandeln${p.disgT>0?`<small>${Math.ceil(p.disgT)} s</small>`:p.disgCool>0?`<small>${Math.ceil(p.disgCool)} s</small>`:''}</button>`;
     if(p.alive&&p.role==='saboteur')a+=`<button class="ab rea" data-act="reactor" ${G.sabCool>0||G.reactor||G.lights?'disabled':''}><span>☢️</span>Reaktor${G.sabCool>0?`<small>${Math.ceil(G.sabCool)} s</small>`:''}</button>`;
     if(canVent(p)&&ventAt(p))a+=`<button class="ab vent" data-act="vent"><span>🕳️</span>Schacht</button>`;
     if(b&&!p.ghost)a+=`<button class="ab rep" data-act="report"><span>📢</span>Melden</button>`;
@@ -1187,7 +1241,7 @@ requestAnimationFrame(loop);
 /* ---------- Menü, Garderobe, Eltern ---------- */
 function home(){G=null;$('#hudTop').innerHTML='';const tk=$('#tasks');tk.hidden=true;tk.innerHTML='';$('#acts').innerHTML='';hudC=actC='';
   openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</h1><p class="sub">Rechnen · Rätseln · Verräter finden</p>
-  <div class="preview">${avatarHTML(S.color,S.hat).replace('width="40" height="40"','width="110" height="110"')}</div>
+  <div class="preview">${avatarHTML(S.color,S.hat,false,S.items).replace('width="40" height="40"','width="110" height="110"')}</div>
   <div class="panel">${weakSkills().length?`<p class="qfocus" style="margin:0 0 8px">🎯 Wird gerade öfter geübt: ${weakSkills().slice(0,3).map(([k])=>esc(skillLabel(k))).join(' · ')}</p>`:''}<p style="margin:0">Hallo <b>${esc(S.name)}</b>! ⭐ ${S.stars} Sterne · heute ${minToday()} Rechenminuten <span class="fine">(zählen auch für Zahlcraft)</span></p>
   <label class="rowx" for="gradeSel"><span>📚 Klasse <span class="fine">(Lehrplan 21)</span></span><select id="gradeSel">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <label class="rowx" for="nSel"><span>👥 Figuren</span><select id="nSel">${[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${S.settings.nChars===n?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -1210,18 +1264,30 @@ ACT.howto=()=>openScreen(`<div class="wrap"><div class="panel"><h2>❓ So geht's
   <p>📚 <b>Rechnen:</b> Die Aufgaben passen zu deiner Klasse (1. bis 6. Klasse, Lehrplan 21).</p>
   <p>❄️ <b>Verräter:</b> Er friert Leute ein. Findest du jemanden im Eis, tippe auf «Melden». In der Besprechung erzählt jeder, wo er war. Achte darauf, wer schwindelt! Dann stimmt ihr ab.</p>
   <p>🎖️ <b>Spezialrollen der Crew:</b> 🔍 Detektiv (untersucht, wer Verräter ist), 🛡️ Wächter (schenkt einen Schutzschild), 🩹 Sanitäter (taut Eingefrorene auf), 🔧 Techniker (darf in die Schächte, repariert schneller).</p>
-  <p>😈 <b>Spezialrollen der Verräter:</b> 🫥 Tarnkappe (kurz unsichtbar), ☢️ Saboteur (Reaktor-Alarm), 🧊 Frostmeister (schnellere Frostkanone).</p>
+  <p>😈 <b>Spezialrollen der Verräter:</b> 🫥 Tarnkappe (kurz unsichtbar), ☢️ Saboteur (Reaktor-Alarm), 🧊 Frostmeister (schnellere Frostkanone), 🎭 Gestaltwandler (verwandelt sich in andere).</p>
+  <p>⚡ <b>Rechen-Turbo:</b> Oben auf «⚡ Turbo» tippen (Taste Q) und eine Rechnung lösen: 10 Sekunden schneller laufen, und deine Wartezeiten werden kürzer. Mit Blitz-Antwort gewinnst du noch mehr Zeit.</p>
+  <p>🎭 <b>Gestaltwandler:</b> Ein Verräter kann sich in eine andere Figur verwandeln. Wer gesehen wird, ist vielleicht gar nicht der echte!</p>
   <p>🚪 <b>Türen:</b> Jeder Verräter kann einen Raum für 10 Sekunden absperren. Die Crew öffnet eine geschlossene Tür mit einer Rechnung.</p>
   <p>🕳️ <b>Lüftungsschächte:</b> In 14 Räumen gibt es Gitter im Boden. Verräter und Techniker können hineinsteigen und in einen verbundenen Raum wechseln. Wer dabei gesehen wird, ist verdächtig!</p>
   <p>👻 <b>Geister-Flüstern:</b> Wirst du eingefroren, rechnest du als Geist weiter. Nach 3 richtigen Antworten flüsterst du der Crew einen Hinweis zu: wo der Verräter zuletzt war oder wer sicher unschuldig ist.</p>
   <p>📹 <b>Tipp:</b> In der Überwachung kannst du nach 2 Rechnungen sehen, wer in den letzten 30 Sekunden wo war.</p>
   <p>😈 <b>Bist du der Verräter:</b> Stell dich neben jemanden, der allein ist, und tippe auf «Einfrieren». Die Frostkanone braucht eine richtige Rechnung. Lass dich nicht erwischen!</p>
   <button class="btn go" data-act="home">Zurück</button></div></div>`);
-ACT.wardrobe=()=>{openScreen(`<div class="wrap"><div class="panel"><h2>👕 Garderobe</h2><div class="preview">${avatarHTML(S.color,S.hat).replace('width="40" height="40"','width="100" height="100"')}</div><p class="fine" style="text-align:center">⭐ ${S.stars} Sterne. Sterne gibt es für jede richtige Rechnung, für erledigte Aufgaben und für Siege.</p>
+ACT.wardrobe=()=>{openScreen(`<div class="wrap"><div class="panel"><h2>👕 Garderobe</h2><div class="preview">${avatarHTML(S.color,S.hat,false,S.items).replace('width="40" height="40"','width="100" height="100"')}</div><p class="fine" style="text-align:center">⭐ ${S.stars} Sterne. Hüte kaufst du mit Sternen. Brillen, Kleider, Accessoires und Haustiere kaufst du mit 5 richtigen Rechnungen hintereinander.</p>
   <h3>Farbe <span class="fine">(${COLORS.length} Farben, alle gratis)</span></h3><div class="colors">${COLORS.map((c,i)=>`<button class="cs ${S.color===i?'on':''}" style="--c:${c[1]}" data-act="setColor" data-arg="${i}" aria-pressed="${S.color===i}">${avatarHTML(i,'')}${c[0]}</button>`).join('')}</div>
+  ${Object.entries(ITEMS).map(([sl,D])=>`<h3>${D.ic} ${D.n} <span class="fine">(${D.list.filter(([id])=>S.own2[sl+':'+id]).length} von ${D.list.length})</span></h3><p class="fine">Kaufen: 5 Rechnungen hintereinander richtig lösen. Ein Fehler, dann geht es wieder von vorne los.</p>
+    <div class="hats"><button class="hb ${!S.items[sl]?'on':''}" data-act="wearItem" data-arg="${sl}:"><span class="e">—</span>Keine<span>${!S.items[sl]?'✓':'ablegen'}</span></button>${D.list.map(([id,n])=>{const key=sl+':'+id,own=S.own2[key],on=S.items[sl]===id;
+      return `<button class="hb ${on?'on':''} ${own?'':'lock'}" data-act="${own?'wearItem':'buyItem'}" data-arg="${key}"><span class="e">${avatarHTML(S.color,S.hat,false,{...S.items,[sl]:id})}</span>${n}<span>${own?(on?'✓ an':'anziehen'):'🧮 5 richtig'}</span></button>`}).join('')}</div>`).join('')}
   <h3>Kopfbedeckung <span class="fine">(${HATS.filter(h=>h[0]&&S.owned[h[0]]).length} von ${HATS.length-1} gesammelt)</span></h3>${(()=>{const nx=HATS.filter(h=>!S.owned[h[0]]).sort((a,b)=>a[1]-b[1])[0];return nx?`<p class="fine">Nächstes Ziel: ${nx[0]} ${nx[2]} für ⭐ ${nx[1]}${S.stars<nx[1]?` (noch ${nx[1]-S.stars} Sterne)`:' – kannst du jetzt kaufen!'}</p>`:'<p class="fine">Du hast alle Kopfbedeckungen! 🏆</p>'})()}
   ${HAT_CATS.map(([cat,label])=>`<h4 class="hcat">${label}</h4><div class="hats">${HATS.filter(h=>h[3]===cat).sort((a,b)=>a[1]-b[1]).map(([e,p,n])=>{const own=S.owned[e],can=!own&&S.stars>=p;return `<button class="hb ${S.hat===e?'on':''} ${own?'':'lock'} ${can?'can':''}" data-act="setHat" data-arg="${e}" aria-pressed="${S.hat===e}"><span class="e">${e||'—'}</span>${n}<span>${own?(S.hat===e?'✓ an':'anziehen'):'⭐ '+p}</span></button>`}).join('')}</div>`).join('')}
   <button class="btn go" data-act="home">Fertig</button></div></div>`)};
+ACT.wearItem=key=>{const [sl,id]=key.split(':');if(id&&!S.own2[key])return;S.items[sl]=id||'';save();keepScroll(ACT.wardrobe)};
+ACT.buyItem=key=>{const it=itemInfo(key);if(!it||S.own2[key])return;itemChallenge(key,0)};
+function itemChallenge(key,n){const it=itemInfo(key);
+  ask(nextQ('mix'),{title:`🛍️ ${it.n}: ${n} von 5 richtig`,steps:[n,5],onOk:()=>{if(n+1>=5){S.own2[key]=1;S.items[it.slot]=it.id;save();sfx('win');
+      openModal(`<h2>🎉 Geschafft!</h2><div class="preview">${avatarHTML(S.color,S.hat,false,S.items).replace('width="40" height="40"','width="120" height="120"')}</div><p style="text-align:center">5 Rechnungen hintereinander richtig! <b>${it.n}</b> gehört jetzt dir und ist schon angezogen.</p><button class="btn go" data-act="wardBack">Super!</button>`)}
+    else setTimeout(()=>itemChallenge(key,n+1),300)},onFail:()=>setTimeout(()=>{toast('Nochmals von vorne: 5 richtig hintereinander!');itemChallenge(key,0)},250)})}
+ACT.wardBack=()=>{closeModal();keepScroll(ACT.wardrobe)};
 const keepScroll=f=>{const y=screenEl.scrollTop;f();screenEl.scrollTop=y};
 ACT.setColor=i=>{S.color=+i;save();keepScroll(ACT.wardrobe)};
 ACT.setHat=e=>{e=e||'';const h=HATS.find(x=>x[0]===e);if(!S.owned[e]){if(S.stars<h[1])return toast(`Dafür brauchst du ${h[1]} Sterne. Rechne weiter!`);S.stars-=h[1];S.owned[e]=1;sfx('win');toast(`${h[2]} gekauft!`)}S.hat=e;save();keepScroll(ACT.wardrobe)};
@@ -1263,7 +1329,7 @@ function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</
   try{const j=await idbGet();if(j)IDBSAVE=JSON.parse(j)}catch(e){}
   const sv=load();if(sv){S=sv;migrate();save(true);home()}else{nameScreen();try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name)$('#pn').value=zc.name}catch(_){}}
   if(/^https?:/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host))setTimeout(()=>{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('zl_upd')!==m[1]){sessionStorage.setItem('zl_upd',m[1]);save(true);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})},1500)})();
-window.__zl={record,skillOf,skillQ,skillLabel,weakSkills,genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
+window.__zl={ITEMS,record,skillOf,skillQ,skillLabel,weakSkills,genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
 })();
 </script>
 </body>
