@@ -55,6 +55,8 @@ Weiterhin erreichbar: https://acortese-wq.github.io/Pokemon_LP21/zahlongus/ (alt
 - Das Spiel läuft unter `/app/zahlongus/` auf dem Webspace von tiefbauleitung.com (Swizzonic), neben `/app/niucost/`.
 - `python3 tools/homepage_app.py <Homepage-Repository>/public/app/zahlongus` erzeugt die Homepage-Version (eigene Schriften, Symbole und Infoseite im App-Ordner, keine fremden Server).
 - Im Repository `acortese-wq/Tiefbauleitung` wird der Ordner mit der Homepage gebaut, getestet (inkl. Spielstand-Test gegen die Version, die gerade online ist) und per FTPS hochgeladen.
+- **Sicherungen:** Vor jedem Update und einmal pro Tag legt das Spiel eine Kopie des Spielstands an (die letzten 5). Im Elternbereich unter «🛟 Sicherungen» lässt sich jede zurückholen.
+- **Automatischer Umzug:** Die alte GitHub-Adresse leitet beim ersten Öffnen mit Spielstand auf die Homepage weiter, danach direkt. Mit `?bleiben` bleibt sie als Sicherung nutzbar. Ein älterer Stand überschreibt nie einen neueren derselben Person.
 - **Umzug:** Auf der alten GitHub-Adresse zeigt das Menü «Mit meinem Spielstand umziehen». Der Spielstand reist im #-Teil der Adresse mit (wird nicht an einen Server geschickt) und wird auf der neuen Seite übernommen.
 
 ## Technisches
