@@ -16,8 +16,8 @@ const ROOT = path.resolve(__dirname, '..');
 const OLD = path.resolve(process.argv[2] || '');
 const SITE = fs.mkdtempSync(path.join(require('os').tmpdir(), 'spielstand-'));
 
-// Werte, die sich beim Laden legitim ändern (Zeitstempel, Spielzeit, Figur-Position)
-const VOLATILE = new Set(['savedAt', 'time', 'play', 'px', 'py']);
+// Werte, die sich beim Laden legitim ändern (Zeitstempel, Spielzeit, Figur-Position, zuletzt verwendete Version)
+const VOLATILE = new Set(['savedAt', 'time', 'play', 'px', 'py', 'lastVersion']);
 
 const GAMES = [
   { name: 'Zahlongus', dir: 'zahlongus/', hook: '__zl',

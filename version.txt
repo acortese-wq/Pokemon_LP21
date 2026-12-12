@@ -1,4 +1,4 @@
 Zahlcraft entfernt (Startseite leitet auf Zahlongus)
-Zahlongus 2026-12-12h2 (/zahlongus/)
+Zahlongus 2026-12-12h3 (/zahlongus/)
 Zahlimon 2026-11-12a (/zahlimon/)
 Veröffentlicht per GitHub Actions.
