@@ -20,9 +20,6 @@ const SITE = fs.mkdtempSync(path.join(require('os').tmpdir(), 'spielstand-'));
 const VOLATILE = new Set(['savedAt', 'time', 'play', 'px', 'py']);
 
 const GAMES = [
-  { name: 'Zahlcraft', dir: '', hook: '__zc',
-    seed: async pg => { await pg.fill('#playerName', 'Testkind'); await pg.click('#nameForm button[type=submit]'); },
-    mark: 'S.xp=(S.xp||0)+4321;S.inv=S.inv||{};S.inv.diamond=(S.inv.diamond||0)+7;S.streak=5' },
   { name: 'Zahlongus', dir: 'zahlongus/', hook: '__zl',
     seed: async pg => { await pg.fill('#pn', 'Testkind'); await pg.click('#nf button'); },
     mark: "S.stars=77;S.owned['🍀']=1;S.hat='🍀';S.color=7;S.wins=3" },

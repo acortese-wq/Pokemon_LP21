@@ -1,16 +1,14 @@
-# Zahlcraft
+# Zahlongus
 
-Ein Lernspiel in einer Blockwelt (inspiriert von Minecraft) für die 3. Klasse, abgestimmt auf den Lehrplan 21, Mathematik, Zyklus 2. Nur für den privaten Gebrauch. Alle Grafiken sind selbst gezeichnet.
+Ein Mathe-Lernspiel auf einem Raumschiff für die 1. bis 6. Klasse, abgestimmt auf den Lehrplan 21. Rechnen, rätseln und den Verräter finden. Alle Figuren und Grafiken sind selbst gezeichnet.
 
-**Spielen:** https://acortese-wq.github.io/Pokemon_LP21/ (auf Handy, Tablet und Computer, ohne Login)
+**Spielen:** https://tiefbauleitung.com/app/zahlongus/ (Hauptadresse, auf Handy, Tablet und Computer, ohne Login)
+
+Weiterhin erreichbar: https://acortese-wq.github.io/Pokemon_LP21/zahlongus/ (alte Adresse mit Umzugs-Knopf) und das alte Spiel «Zahlimon» unter https://acortese-wq.github.io/Pokemon_LP21/zahlimon/.
 
 **Tipp:** Den Link im Browser öffnen und «Zum Home-Bildschirm hinzufügen» wählen. Dann startet das Spiel wie eine App.
 
-Das alte Spiel «Zahlimon» gibt es weiterhin: https://acortese-wq.github.io/Pokemon_LP21/zahlimon/ (der Spielstand bleibt erhalten).
-
-Neu: **Zahlongus**, ein Rätsel-Spiel auf einem Raumschiff: https://acortese-wq.github.io/Pokemon_LP21/zahlongus/
-
-## Zahlongus
+## Spielablauf
 **Mathematik nach Lehrplan 21, 1. bis 6. Klasse.** Beim Start wählt das Kind seine Klasse (später änderbar im Menü oder im Elternbereich). Die Aufgaben decken alle drei Kompetenzbereiche ab, jedes Thema passt sich in 3 Stufen an:
 
 | Bereich | Themen |
@@ -40,79 +38,34 @@ Neu: **Zahlongus**, ein Rätsel-Spiel auf einem Raumschiff: https://acortese-wq.
 - **Geister-Flüstern 👻:** Wer eingefroren wird, rechnet als Geist an jeder Station weiter. Nach 3 richtigen Antworten darf er der Crew einen Hinweis zuflüstern: wo der Verräter zuletzt war oder wer sicher unschuldig ist. Der Hinweis erscheint in der nächsten Besprechung (höchstens einer pro Besprechung), und die Crew berücksichtigt ihn bei der Abstimmung.
 - **Überwachung:** Nach 2 Rechnungen sieht man, wer in den letzten 30 Sekunden in welchem Raum war.
 - **Sterne ⭐** gibt es für richtige Rechnungen, Aufgaben und Siege. Die Garderobe hat 28 Farben (gratis) und 70 Kopfbedeckungen zum Kaufen (Klassiker, Tiere, Essen, Pflanzen, Natur, Sport, Weltall, Legendär).
-- Die Rechenminuten zählen auch für das Tagesziel in Zahlcraft. Ein eigener Elternbereich zeigt Statistik und Stufen.
+- Der Elternbereich zeigt Rechenminuten, Statistik, Stufen und Schwächen.
 
-
-## Spielidee
-- Mit ◀ ▶ läuft man, mit ⤒ springt man. Tippt man auf einen Block in der Nähe, wird er abgebaut (⛏️) oder gesetzt (🧱).
-- **Erde, Holz und Laub** kosten Energie ⚡. Ist sie leer, lädt man sie mit einer Plus-Aufgabe wieder auf.
-- **Stein und Erze** brauchen eine Rechenaufgabe. Die Schicht bestimmt das Thema:
-
-| Block | Thema | Nötiges Werkzeug |
-|---|---|---|
-| Stein | Minus, Ergänzen | Holz-Spitzhacke |
-| Kohle | Zahlenraum bis 1000 | Holz-Spitzhacke |
-| Eisen | Einmaleins | Stein-Spitzhacke |
-| Gold | Geteilt | Eisen-Spitzhacke |
-| Diamant | Grössen, Uhr, Sachaufgaben | Eisen-Spitzhacke |
-
-- **Herstellen** (🛠️) mit Sachrechnen, zum Beispiel «Du hast 7 Stein und brauchst 3. Wie viele bleiben?». Dazu kommen Werkbank, Ofen (Erze schmelzen), Werkzeuge, Schwerter, Rüstungen, Fackeln, Leitern und ein Bett.
-- **Nachts** kommen Monster (Zombie, Spinne, Knallkopf). Man wehrt sie mit Rechnen ab oder baut sich ein Haus. Fackeln erhellen Höhlen. Im Bett schläft man durch die Nacht.
-- **Schafe** schert man für Wolle, **Kühe** melkt man für Milch, beides mit einer Aufgabe. **Schatztruhen** in Höhlen öffnet man ebenfalls mit einer Aufgabe.
-- **Hunger 🍗** (sanft): Der Balken sinkt langsam, etwa alle 90 Sekunden Spielzeit um 1. Ist der Magen leer, gehen langsam Herzen verloren, aber nie das letzte. Herzen heilen nur, wenn man satt ist. Essen: Apfel, Milch, Goldener Apfel.
-- **Nachwachsende Bäume 🌱:** Aus Laub fallen Setzlinge. Gepflanzt auf Erde oder Gras, wachsen sie nach etwa 2 Minuten zu einem Baum.
-- **Nächte werden schwieriger:** Mit jeder überstandenen Nacht kommen etwas mehr Monster, die etwas mehr aushalten. Das steigt nur bis zu einer Obergrenze.
-
-## Was zum Weiterspielen motiviert
-- **Ziel-Reihe:** 22 Ziele vom ersten Baum bis zur Diamantrüstung, das nächste Ziel steht immer oben im Bild.
-- Level und Erfahrung, Combos 🔥 und Blitz-Bonus ⚡.
-- Ein **Sammelbuch** mit allen Gegenständen.
-- **Tagesplan:** Das Kind wählt selbst 2 Missionen und einen Tagesbonus.
-- **Schatztruhen-Wahl** bei Zielen, Missionen und dem Tagesziel.
-- Eine **Serie** für Tage in Folge mit erreichtem Ziel.
-- **Gesunde Grenzen:** Es gibt keine endlosen Belohnungsschleifen. Eltern können eine **Spielzeit-Grenze** festlegen. Danach erscheint ein freundlicher «Feierabend»-Bildschirm mit einer Vorschau auf das nächste Ziel.
-
-## Schwächen gezielt üben (Zahlongus)
+## Schwächen gezielt üben
 - Jede Aufgabe wird automatisch einer **Teilfertigkeit** zugeordnet, zum Beispiel «Minus über den Hunderter» (112 − 23), «Minus mit Nullen» (300 − 127), «Plus mit Zehnerübergang», «7er-Reihe», «Geteilt mit Rest», «Runden» oder «Uhr lesen».
 - Nach einem Fehler kommt diese Fertigkeit deutlich öfter dran: an passenden Stationen in knapp der Hälfte der Aufgaben, an anderen Stationen in etwa jeder fünften. In der Aufgabe steht dann «🎯 Übung: …».
 - Nach **3 richtigen Antworten hintereinander** gilt die Fertigkeit als gemeistert (🏅, +3 Sterne) und kommt wieder normal oft.
 - Im Elternbereich stehen die aktuellen Schwächen mit Beispiel und die gemeisterten Fertigkeiten. Mit 📌 legen Eltern selbst fest, was öfter geübt werden soll.
 
 ## Lernspiel-Grundsätze
-- Die Aufgaben sind Teil des Spielablaufs: Ohne Rechnen gibt es keine Erze.
 - Die Schwierigkeit passt sich pro Thema an (3 Stufen).
 - Nach einem Fehler gibt es sofort eine Rückmeldung mit bewegtem Rechenweg: Zahlenstrahl, Punktefeld, Verteilen, Hunderter/Zehner/Einer, Runden oder Uhr.
 - Falsch gelöste Aufgaben kommen später nochmals.
-- Unter «📺 So geht's» gibt es Erklärseiten zu jedem Thema.
-- Der Fortschritt ist immer sichtbar: Ziele, Level, Sammelbuch, Rechenminuten.
 
-## Tagesziel
-- Standardmässig 30 Rechenminuten. Es zählt nur echte Rechenzeit.
-- Wird ein Zieltag verpasst, stiehlt ein Dieb-Zombie wertvolle Sachen. Schafft das Kind das nächste Tagesziel, holt es sie zurück. Einstellbar sind auch «für immer» und «keine Folge», dazu ein Ferienmodus.
-
-## Bereich für Eltern
-Erreichbar über ☰ → Bereich für Eltern:
-- Rechen- und Spielminuten der letzten 7 Tage
-- Tagesziel, Zieltage, Folge bei verpasstem Ziel, Ferienmodus
-- Spielzeit-Grenze
-- Stufen pro Thema, Statistik, zuletzt falsch gelöste Aufgaben
-- Spielstand-Code für ein anderes Gerät
-- Neue Welt beginnen (geschützt durch eine Rechenfrage)
+## Homepage tiefbauleitung.com
+- Das Spiel läuft unter `/app/zahlongus/` auf dem Webspace von tiefbauleitung.com (Swizzonic), neben `/app/niucost/`.
+- `python3 tools/homepage_app.py <Homepage-Repository>/public/app/zahlongus` erzeugt die Homepage-Version (eigene Schriften, Symbole und Infoseite im App-Ordner, keine fremden Server).
+- Im Repository `acortese-wq/Tiefbauleitung` wird der Ordner mit der Homepage gebaut, getestet (inkl. Spielstand-Test gegen die Version, die gerade online ist) und per FTPS hochgeladen.
+- **Umzug:** Auf der alten GitHub-Adresse zeigt das Menü «Mit meinem Spielstand umziehen». Der Spielstand reist im #-Teil der Adresse mit (wird nicht an einen Server geschickt) und wird auf der neuen Seite übernommen.
 
 ## Technisches
-- Eine einzige Datei `index.html`, ohne Installation.
-- Der Spielstand wird doppelt gespeichert (Browser-Speicher und IndexedDB). Beim Öffnen prüft das Spiel automatisch, ob es eine neuere Version gibt.
+- Eine einzige Datei `zahlongus/index.html`, ohne Installation.
+- Beim Öffnen prüft das Spiel automatisch, ob es eine neuere Version gibt.
 - Die App spricht nicht. Töne lassen sich ausschalten.
-
-## Veröffentlichung
-- Impressum und Datenschutz: `info.html` (verlinkt in allen drei Spielen).
-- Keine Cookies, kein Tracking, keine Werbung. Der Spielstand bleibt auf dem Gerät.
-- Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts von fremden Servern geladen.
-- Zahlongus hat ein Symbol für den Home-Bildschirm (`manifest.webmanifest`) und ein Vorschaubild für geteilte Links (`vorschau.png`).
+- Impressum und Datenschutz: `info.html` (GitHub-Version) bzw. `info.html` im App-Ordner (Homepage).
+- Keine Cookies, kein Tracking, keine Werbung. Schriften liegen lokal in `fonts/` (SIL Open Font License).
 
 ## Spielstand sicher bei jedem Update
-- Alle drei Spiele speichern dreifach: im Browser-Speicher, in einer Sicherungskopie und in IndexedDB. Beim Öffnen wird der neueste Stand genommen.
+- Beide Spiele speichern dreifach: im Browser-Speicher, in einer Sicherungskopie und in IndexedDB. Beim Öffnen wird der neueste Stand genommen.
 - Neue Versionen ergänzen nur fehlende Felder. Vorhandene Sterne, Gegenstände, Hüte und Statistiken werden nie gelöscht.
 - **Automatischer Spielstand-Test** (`tests/spielstand-test.cjs`): Vor jeder Veröffentlichung legt GitHub in der bisher veröffentlichten Version einen Spielstand an, spielt die neue Version ein und prüft, dass alle Werte erhalten bleiben. Geht etwas verloren, wird nicht veröffentlicht und die alte Version bleibt online.
 - **Wichtig auf iPhone und iPad:** Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Immer auf dieselbe Art öffnen (am besten über das Symbol auf dem Home-Bildschirm). Zum Umziehen gibt es im Elternbereich jedes Spiels einen Spielstand-Code.
-

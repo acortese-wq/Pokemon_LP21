@@ -195,8 +195,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pad2=n=>String(n).padStart(2,'0');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP_VERSION='2026-12-12s2';
+const APP_VERSION='2026-12-12h1';
 const KEY='zahlongus_v1';
+/* Neue Heimat des Spiels. Auf der alten Adresse (GitHub) bietet das Menü den Umzug mit Spielstand an. */
+const NEW_HOME='https://tiefbauleitung.com/app/zahlongus/';
+const ON_OLD=/github\.io$/.test(location.host);
 let S=null;
 
 /* ---------- Aufgaben (LP21 Mathematik, 3. Klasse) ---------- */
@@ -686,9 +689,7 @@ function save(now){if(!S)return;S.savedAt=Date.now();let j;try{j=JSON.stringify(
 function load(){const c=[];for(const k of [KEY,KEY+'_bak']){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(validSave(o))c.push(o)}catch(e){}}if(validSave(IDBSAVE))c.push(IDBSAVE);c.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));return c[0]||null}
 addEventListener('pagehide',()=>save(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
 function dayKey(){const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`}
-/* Rechenminuten zählen auch fürs Tagesziel in Zahlcraft (gleiche Website, eigener Speicher) */
-function addTime(sec){if(!S||!(sec>0))return;const k=dayKey();S.time[k]=(S.time[k]||0)+sec;
-  try{const raw=localStorage.getItem('zahlcraft_v1');if(raw){const o=JSON.parse(raw);if(o&&o.name&&o.time){o.time[k]=(o.time[k]||0)+sec;o.savedAt=Date.now();localStorage.setItem('zahlcraft_v1',JSON.stringify(o))}}}catch(e){}}
+function addTime(sec){if(!S||!(sec>0))return;const k=dayKey();S.time[k]=(S.time[k]||0)+sec}
 const minToday=()=>Math.floor((S.time[dayKey()]||0)/60);
 
 /* ---------- Statistik, Aufgaben-Auswahl ---------- */
@@ -1242,14 +1243,15 @@ requestAnimationFrame(loop);
 function home(){G=null;$('#hudTop').innerHTML='';const tk=$('#tasks');tk.hidden=true;tk.innerHTML='';$('#acts').innerHTML='';hudC=actC='';
   openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</h1><p class="sub">Rechnen · Rätseln · Verräter finden</p>
   <div class="preview">${avatarHTML(S.color,S.hat,false,S.items).replace('width="40" height="40"','width="110" height="110"')}</div>
-  <div class="panel">${weakSkills().length?`<p class="qfocus" style="margin:0 0 8px">🎯 Wird gerade öfter geübt: ${weakSkills().slice(0,3).map(([k])=>esc(skillLabel(k))).join(' · ')}</p>`:''}<p style="margin:0">Hallo <b>${esc(S.name)}</b>! ⭐ ${S.stars} Sterne · heute ${minToday()} Rechenminuten <span class="fine">(zählen auch für Zahlcraft)</span></p>
+  ${ON_OLD?`<div class="panel" style="border-color:var(--gold);margin-bottom:10px"><h2 style="font-size:1.15rem">🏠 Zahlongus ist umgezogen!</h2><p style="margin:0 0 6px">Die neue Adresse ist <b>tiefbauleitung.com/app/zahlongus</b>. Tippe auf den Knopf, dann kommen alle Sterne, Hüte, Kleider und Statistiken mit.</p><button class="btn go" data-act="umzug">🚚 Mit meinem Spielstand umziehen</button><p class="fine">Tipp: Auf der neuen Seite «Zum Home-Bildschirm hinzufügen» wählen.</p></div>`:''}
+  <div class="panel">${weakSkills().length?`<p class="qfocus" style="margin:0 0 8px">🎯 Wird gerade öfter geübt: ${weakSkills().slice(0,3).map(([k])=>esc(skillLabel(k))).join(' · ')}</p>`:''}<p style="margin:0">Hallo <b>${esc(S.name)}</b>! ⭐ ${S.stars} Sterne · heute ${minToday()} Rechenminuten</p>
   <label class="rowx" for="gradeSel"><span>📚 Klasse <span class="fine">(Lehrplan 21)</span></span><select id="gradeSel">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <label class="rowx" for="nSel"><span>👥 Figuren</span><select id="nSel">${[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}" ${S.settings.nChars===n?'selected':''}>${n}</option>`).join('')}</select></label>
   <label class="rowx" for="iSel"><span>❄️ Verräter</span><select id="iSel"><option value="1" ${S.settings.nImp===1?'selected':''}>1</option><option value="2" ${S.settings.nImp===2?'selected':''} ${S.settings.nChars<6?'disabled':''}>2 (ab 6 Figuren)</option></select></label>
   <label class="rowx" for="rolesSel"><span>🎖️ Spezialrollen</span><select id="rolesSel"><option value="1" ${S.settings.roles?'selected':''}>an</option><option value="0" ${S.settings.roles?'':'selected'}>aus</option></select></label>
   <label class="rowx" for="roleSel"><span>🎭 Rolle</span><select id="roleSel"><option value="random" ${S.settings.role==='random'?'selected':''}>Zufall</option><option value="crew" ${S.settings.role==='crew'?'selected':''}>Immer Crew</option><option value="imp" ${S.settings.role==='imp'?'selected':''}>Immer Verräter</option></select></label>
   <button class="btn go" data-act="play">🚀 Spielen</button><div class="row2"><button class="btn" data-act="wardrobe">👕 Garderobe</button><button class="btn" data-act="howto">❓ So geht's</button></div>
-  <button class="btn" data-act="parents">Für Eltern</button></div><p class="fine" style="text-align:center"><a href="../" style="color:var(--cyan)">Zahlcraft</a> · <a href="../zahlimon/" style="color:var(--cyan)">Zahlimon</a> · <a href="../info.html" style="color:var(--cyan)">Impressum und Datenschutz</a> · Version ${APP_VERSION}</p></div>`);
+  <button class="btn" data-act="parents">Für Eltern</button></div><p class="fine" style="text-align:center"><a href="../info.html" style="color:var(--cyan)">Impressum und Datenschutz</a> · Version ${APP_VERSION}</p></div>`);
   $('#roleSel').addEventListener('change',e=>{S.settings.role=e.target.value;save()});
   $('#rolesSel').addEventListener('change',e=>{S.settings.roles=e.target.value==='1';save()});
   $('#gradeSel').addEventListener('change',e=>{setGrade(+e.target.value)});
@@ -1291,6 +1293,15 @@ ACT.wardBack=()=>{closeModal();keepScroll(ACT.wardrobe)};
 const keepScroll=f=>{const y=screenEl.scrollTop;f();screenEl.scrollTop=y};
 ACT.setColor=i=>{S.color=+i;save();keepScroll(ACT.wardrobe)};
 ACT.setHat=e=>{e=e||'';const h=HATS.find(x=>x[0]===e);if(!S.owned[e]){if(S.stars<h[1])return toast(`Dafür brauchst du ${h[1]} Sterne. Rechne weiter!`);S.stars-=h[1];S.owned[e]=1;sfx('win');toast(`${h[2]} gekauft!`)}S.hat=e;save();keepScroll(ACT.wardrobe)};
+ACT.umzug=()=>{save(true);location.href=NEW_HOME+'#umzug='+encodeURIComponent(exportCode())};
+/* Mitgebrachter Spielstand (aus dem Umzug-Link). Der Code steht nur im #-Teil der Adresse und wird nicht an den Server geschickt. */
+function readUmzug(){const m=location.hash.match(/^#umzug=(.+)$/);if(!m)return null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));return validSave(o)?o:null}catch(e){return null}}
+function offerUmzug(o){const cur=S;
+  if(!cur||(cur.name===o.name&&(o.savedAt||0)>=(cur.savedAt||0))){S=o;migrate();save(true);home();toast(`🚚 Umzug geschafft! Willkommen, ${S.name}. Alles ist da.`);return}
+  window.__umzug=o;openModal(`<h2>🚚 Spielstand mitgebracht</h2><p>Auf diesem Gerät gibt es schon einen Spielstand. Welchen möchtest du behalten?</p>
+    <button class="btn go" data-act="umzugJa">Mitgebrachter: ${esc(o.name)} · ⭐ ${o.stars||0}</button><button class="btn" data-act="close">Bisheriger: ${esc(cur.name)} · ⭐ ${cur.stars||0}</button>`)}
+ACT.umzugJa=()=>{const o=window.__umzug;if(!o)return;closeModal();S=o;migrate();save(true);home();toast(`🚚 Umzug geschafft! Willkommen, ${S.name}.`)};
 function exportCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){return ''}}
 ACT.copyCode=()=>{const ta=$('#exportCode');const fb=()=>{ta.focus();ta.select();toast('Code markiert. Jetzt kopieren.')};try{navigator.clipboard.writeText(ta.value).then(()=>toast('Code kopiert.'),fb)}catch(e){fb()}};
 ACT.importCode=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#importCode').value.trim()))));if(!validSave(o))throw 0;S=o;migrate();save(true);toast(`Spielstand von ${S.name} geladen.`);home()}catch(e){toast('Dieser Code funktioniert nicht.')}};
@@ -1305,7 +1316,7 @@ ACT.skPin=k=>{const s=skState(k);if(s.pin){s.pin=false;if(s.w===0)s.weak=false}e
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 ACT.parents=()=>{const d=S.days[dayKey()]||[0,0];openScreen(`<div class="wrap"><div class="panel"><h2>Für Eltern</h2>
   <div class="kpis"><div><b>${minToday()}</b><span>Rechenminuten heute</span></div><div><b>${d[0]+d[1]}</b><span>Aufgaben heute (${pct(d[0],d[0]+d[1])} richtig)</span></div><div><b>${S.games}</b><span>Runden (${S.wins} gewonnen)</span></div></div>
-  <p class="fine">Die Rechenminuten zählen zusätzlich für das Tagesziel in Zahlcraft. Gezählt wird nur die Zeit mit offener Aufgabe (max. 60 s pro Aufgabe) und das Lesen des Rechenwegs. Logisches Denken (LP21: Erforschen und Argumentieren) üben die Kinder in den Besprechungen: Aussagen vergleichen, Widersprüche erkennen, begründet abstimmen.</p>
+  <p class="fine">Bei den Rechenminuten zählt nur die Zeit mit offener Aufgabe (max. 60 s pro Aufgabe) und das Lesen des Rechenwegs. Logisches Denken (LP21: Erforschen und Argumentieren) üben die Kinder in den Besprechungen: Aussagen vergleichen, Widersprüche erkennen, begründet abstimmen.</p>
   <label class="rowx" for="pGrade"><span><b>Klasse des Kindes</b></span><select id="pGrade">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select></label>
   <h3>Lehrplan 21 Mathematik: ${S.grade}. Klasse</h3><p class="fine">Die Aufgaben folgen den drei Kompetenzbereichen des Lehrplans 21 (Zyklus ${S.grade<=2?1:2}). Jedes Thema passt sich in 3 Stufen an. «fix» hält eine Stufe fest.</p>
   ${Object.entries(BER).map(([b,B])=>`<h4 class="hcat">${B.c} ${B.n}</h4><table class="tbl"><thead><tr><th>Thema</th><th>Stufe</th><th>✓</th><th>✗</th></tr></thead><tbody>${topicsFor(S.grade).filter(t=>TOP[t].b===b).map(t=>{const k=skey(t,S.grade),st=S.stats[k]||{r:0,f:0,s:1},fx=S.settings.fix[t]||'';return `<tr><td>${TOP[t].n}</td><td><select class="fixsel" data-topic="${t}"><option value="" ${!fx?'selected':''}>Auto (${st.s})</option>${[1,2,3].map(v=>`<option value="${v}" ${String(fx)===String(v)?'selected':''}>fix ${v}</option>`).join('')}</select></td><td>${st.r}</td><td>${st.f}</td></tr>`}).join('')}</tbody></table>`).join('')}
@@ -1324,10 +1335,10 @@ ACT.parents=()=>{const d=S.days[dayKey()]||[0,0];openScreen(`<div class="wrap"><
   $('#skAdd').addEventListener('change',e=>{const k=e.target.value;if(!k)return;const s=skState(k);s.pin=true;s.weak=true;save();const y=screenEl.scrollTop;ACT.parents();screenEl.scrollTop=y;toast(`📌 «${skillLabel(k)}» wird jetzt öfter geübt.`)});
   $('#pGrade').addEventListener('change',e=>{setGrade(+e.target.value);const y=screenEl.scrollTop;ACT.parents();screenEl.scrollTop=y});$('#optSound').addEventListener('change',e=>{S.settings.sound=e.target.checked;save()})};
 function nameScreen(){openScreen(`<div class="wrap"><h1 class="logo">ZAHLONGUS</h1><p class="sub">Rechnen · Rätseln · Verräter finden</p><div class="panel"><form id="nf"><label for="pn" class="fine">Wie heisst du?</label><input id="pn" class="inp" maxlength="12" autocomplete="off" placeholder="Dein Vorname"><label for="pg" class="fine" style="display:block;margin-top:10px">In welche Klasse gehst du?</label><select id="pg" class="inp">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${S&&S.grade===g||!S&&g===3?'selected':''}>${g}. Klasse</option>`).join('')}</select><button class="btn go" type="submit">Los geht's</button></form></div></div>`);
-  $('#nf').addEventListener('submit',e=>{e.preventDefault();unlockAudio();const n=$('#pn').value.trim();if(!n)return toast('Bitte schreib zuerst deinen Namen.');let name=n;try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name&&!n)name=zc.name}catch(_){}S=fresh(name);S.grade=+$('#pg').value||3;S.color=R(0,COLORS.length-1);save();home()})}
+  $('#nf').addEventListener('submit',e=>{e.preventDefault();unlockAudio();const n=$('#pn').value.trim();if(!n)return toast('Bitte schreib zuerst deinen Namen.');const name=n;S=fresh(name);S.grade=+$('#pg').value||3;S.color=R(0,COLORS.length-1);save();home()})}
 (async function boot(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   try{const j=await idbGet();if(j)IDBSAVE=JSON.parse(j)}catch(e){}
-  const sv=load();if(sv){S=sv;migrate();save(true);home()}else{nameScreen();try{const zc=JSON.parse(localStorage.getItem('zahlcraft_v1')||'null');if(zc&&zc.name)$('#pn').value=zc.name}catch(_){}}
+  const um=readUmzug();const sv=load();if(sv){S=sv;migrate();save(true);home()}else if(!um)nameScreen();if(um)offerUmzug(um);
   if(/^https?:/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host))setTimeout(()=>{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('zl_upd')!==m[1]){sessionStorage.setItem('zl_upd',m[1]);save(true);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})},1500)})();
 window.__zl={ITEMS,record,skillOf,skillQ,skillLabel,weakSkills,genLP,TOP,topicsFor,nextQ,drawChar,COLORS,ST,VENTS,ROLES,startReactor,DOORS,closeDoors,get S(){return S},get G(){return G},ask:()=>Q,startMeeting,freeze,checkEnd,update};
 })();

@@ -29,7 +29,7 @@ jobs:
       - name: Bisher veröffentlichte Version laden
         run: |
           mkdir -p alt/zahlongus alt/zahlimon
-          for d in "" zahlongus/ zahlimon/; do
+          for d in zahlongus/ zahlimon/; do
             curl -sfL "https://acortese-wq.github.io/Pokemon_LP21/${d}?nocache=${GITHUB_RUN_ID}" -o "alt/${d}index.html" || rm -f "alt/${d}index.html"
           done
           ls -la alt alt/*/
