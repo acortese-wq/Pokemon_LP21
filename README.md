@@ -46,6 +46,11 @@ Weiterhin erreichbar: https://acortese-wq.github.io/Pokemon_LP21/zahlongus/ (alt
 - Nach **3 richtigen Antworten hintereinander** gilt die Fertigkeit als gemeistert (🏅, +3 Sterne) und kommt wieder normal oft.
 - Im Elternbereich stehen die aktuellen Schwächen mit Beispiel und die gemeisterten Fertigkeiten. Mit 📌 legen Eltern selbst fest, was öfter geübt werden soll.
 
+## Musik und Englisch
+- **Musik:** eigene Komposition, live im Browser erzeugt (keine Audiodateien). Sie wechselt mit der Lage: Menü, Crew, Verräter, Gefahr, Reaktor-Alarm, Besprechung, Geist. Beim Rechnen und bei den Versen wird sie leiser. Lautstärke im Menü und in der Pause.
+- **Verse:** 21 eigene Reime zum Rechnen und zum Raumschiff, vorgelesen Englisch, Deutsch, Englisch. Sie kommen etwa jede Minute, nie während einer Rechnung, einer Besprechung oder eines Alarms. Wahlweise mit Stimme, nur als Text oder aus.
+- **Englisch-Ecke:** alle Verse anhören und Wörter-Quiz mit 49 Wörtern (1 Stern pro richtiges Wort; nach 2-mal richtig gilt ein Wort als gelernt).
+
 ## Lernspiel-Grundsätze
 - Die Schwierigkeit passt sich pro Thema an (3 Stufen).
 - Nach einem Fehler gibt es sofort eine Rückmeldung mit bewegtem Rechenweg: Zahlenstrahl, Punktefeld, Verteilen, Hunderter/Zehner/Einer, Runden oder Uhr.
@@ -64,7 +69,7 @@ Weiterhin erreichbar: https://acortese-wq.github.io/Pokemon_LP21/zahlongus/ (alt
 ## Technisches
 - Eine einzige Datei `zahlongus/index.html`, ohne Installation.
 - Beim Öffnen prüft das Spiel automatisch, ob es eine neuere Version gibt.
-- Die App spricht nicht. Töne lassen sich ausschalten.
+- Nur die englisch-deutschen Verse werden vorgelesen (abschaltbar, mit Stimmen, die auf dem Gerät installiert sind). Sonst spricht die App nicht. Töne und Musik lassen sich ausschalten.
 - Impressum und Datenschutz: `info.html` (GitHub-Version) bzw. `info.html` im App-Ordner (Homepage).
 - Keine Cookies, kein Tracking, keine Werbung. Schriften liegen lokal in `fonts/` (SIL Open Font License).
 

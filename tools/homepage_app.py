@@ -93,6 +93,7 @@ a{color:var(--cyan)} ul{padding-left:20px} li{margin:4px 0} small{color:var(--in
 <li><b>Keine Anmeldung, keine Konten, keine Cookies, kein Tracking, keine Werbung.</b></li>
 <li><b>Der Spielstand bleibt auf dem Gerät.</b> Name (ein Vorname oder Spitzname genügt), Klasse, Sterne und Statistik werden nur im Browser-Speicher des Geräts abgelegt (localStorage und IndexedDB) und nicht übertragen.</li>
 <li><b>Keine fremden Dienste.</b> Schriften und alle Inhalte kommen direkt von tiefbauleitung.com.</li>
+<li><b>Musik und Stimme:</b> Die Musik wird im Spiel selbst erzeugt. Die englischen und deutschen Verse liest eine Stimme vor, die auf dem Gerät installiert ist. Dabei wird nichts ins Internet übertragen.</li>
 <li><b>Hosting:</b> Swizzonic (Schweiz). Allgemeine Angaben: <a href="/datenschutz/">Datenschutzerklärung von tiefbauleitung.com</a>.</li>
 <li><b>Sichern und übertragen:</b> Im Spiel unter «Für Eltern» gibt es einen Spielstand-Code.</li>
 </ul>
